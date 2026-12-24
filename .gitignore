@@ -1,0 +1,13 @@
+.env
+.venv/
+__pycache__/
+.ruff_cache/
+node_modules/
+.next/
+*.tsbuildinfo
+next-env.d.ts
+staticfiles/
+
+# Private notes and personal tooling: they stay on the owner's computer.
+docs/plan.md
+.claude/

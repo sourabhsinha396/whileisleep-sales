@@ -1,0 +1,85 @@
+/*
+  The small drawings on the homepage. Each piece arrives at its own moment, stays for most of a nine second
+  round, then the round starts over. Without motion, every drawing rests on its last frame.
+*/
+.tile-late {
+  animation: tile-late 9s ease-out var(--at) infinite backwards;
+}
+@keyframes tile-late {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  4%,
+  70% {
+    opacity: 1;
+    transform: none;
+  }
+  75%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+/* Comes over to the button and presses it, just as "Sent" arrives. */
+.tile-pointer {
+  animation: tile-pointer 9s ease-in-out infinite;
+}
+@keyframes tile-pointer {
+  0%,
+  6% {
+    transform: translate(90px, 30px);
+  }
+  18% {
+    transform: none;
+  }
+  21% {
+    transform: scale(0.8);
+  }
+  24%,
+  85% {
+    transform: none;
+  }
+  100% {
+    transform: translate(90px, 30px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile-late,
+  .tile-pointer {
+    animation: none;
+  }
+}
+
+/* A piece of a drawing that has just changed. */
+.land-in {
+  animation: land-in 0.4s ease-out both;
+}
+@keyframes land-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* The shapes of the 3D videos, floating. */
+.float {
+  animation: float 5s ease-in-out infinite alternate;
+}
+@keyframes float {
+  from {
+    transform: translateY(5px);
+  }
+  to {
+    transform: translateY(-7px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .land-in,
+  .float {
+    animation: none;
+  }
+}

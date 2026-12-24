@@ -1,0 +1,2 @@
+# The formatter and Docker expect LF on every computer.
+* text=auto eol=lf

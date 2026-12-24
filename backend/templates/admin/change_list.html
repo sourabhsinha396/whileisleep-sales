@@ -1,0 +1,42 @@
+{% extends "admin/change_list.html" %}
+
+{% block search %}
+  {{ block.super }}
+  {% if cl.columns %}
+  {# The inputs are in the first row of the table, which is inside another form. #}
+  <form id="columns" method="get">
+    {% for name, value in cl.kept %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+    <button type="submit" hidden></button>
+  </form>
+  <style>
+    /* One line per row. The whole text is on the row's own page. */
+    #result_list tbody tr:not(.columns) > * {
+      max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    #result_list .columns td { padding: 4px 6px; vertical-align: middle; }
+    #result_list .columns input, #result_list .columns select { width: 100%; min-width: 90px; box-sizing: border-box; }
+    #result_list .columns .select2-container { width: 100% !important; min-width: 150px; }
+  </style>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+  {{ block.super }}
+  {% if cl.columns %}
+  <script>
+    {
+      const form = document.getElementById("columns");
+      // Leave what's empty out of the address.
+      form.addEventListener("formdata", (event) => {
+        for (const [name, value] of [...event.formData]) if (!value) event.formData.delete(name);
+      });
+      // The autocompletes only tell jQuery. Text is sent with Enter.
+      django.jQuery(".columns").on("change", "select", () => form.requestSubmit());
+      // A year being typed is a date already, such as 0002.
+      django.jQuery(".columns").on("change", "input[type=date]", (event) => {
+        if (!event.target.value || event.target.value >= "1900") form.requestSubmit();
+      });
+    }
+  </script>
+  {% endif %}
+{% endblock %}
