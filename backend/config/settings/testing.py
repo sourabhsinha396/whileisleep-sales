@@ -1,4 +1,12 @@
+"""Tests run on SQLite in memory, which is quick and needs no Docker. Production is Postgres, so run them there too
+before a release, with the `db` container up: `TEST_POSTGRES=1 uv run pytest`."""
+
+import os
+
 from .base import *  # noqa: F403
+
+if not os.environ.get("TEST_POSTGRES"):
+    DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"}}
 
 SECRET_KEY = "testing"
 ALLOWED_HOSTS = ["*"]

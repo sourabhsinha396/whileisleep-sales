@@ -38,6 +38,8 @@ Ports 3014, 8014 and 5446 must be free. If one is taken, say what holds it and a
 ## When you change the code
 
 - Backend: `cd backend && uv run pytest`. Lint with `uv run ruff check .`.
+  Tests use SQLite in memory. Before a release run them on Postgres too, with `TEST_POSTGRES=1` set.
+  If they start slowly, `uv sync --compile-bytecode` once compiles the libraries.
 - Frontend: `cd frontend && pnpm lint && pnpm test`.
 - Words people read are short and plain. Don't add a box that explains what another page already says.
 - A person who said no is never written to again: don't weaken `check_before_writing` or the do-not-contact list.

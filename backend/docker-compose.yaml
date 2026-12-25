@@ -13,7 +13,13 @@ x-backend: &backend
 services:
   web:
     <<: *backend
-    command: bash -c "python manage.py migrate --noinput && exec python manage.py runserver 0.0.0.0:8000"
+    command: >
+      bash -c "python manage.py migrate --noinput &&
+      if [ \"$$DJANGO_SETTINGS_MODULE\" = \"config.settings.local\" ]; then
+        exec python manage.py runserver 0.0.0.0:8000;
+      else
+        exec gunicorn config.wsgi --bind 0.0.0.0:8000 --workers 3 --threads 8 --timeout 90;
+      fi"
     ports: ["127.0.0.1:8014:8000"]
     depends_on:
       db: { condition: service_healthy }

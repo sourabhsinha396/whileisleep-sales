@@ -50,7 +50,7 @@ def test_every_table_is_there_and_can_be_edited(staff, rf, model):
     assert table.search_fields and not table.list_filter
 
 
-def test_checks_pass():
+def test_checks_pass(db):
     assert run_checks() == []
 
 
