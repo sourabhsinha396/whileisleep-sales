@@ -19,8 +19,8 @@ type one: keys go into `backend/.env` by the person's own hand.
    minutes, read `docker compose --project-directory backend logs web` and say what it shows.
 4. **Start the frontend.** `pnpm --dir frontend install`, then `pnpm --dir frontend dev` as a background task. It's
    ready when http://localhost:3014 answers.
-5. **Ask them to make an account** at http://localhost:3014/signup. Without a mail key there's no confirmation email
-   to wait for. They choose the password; you don't see it.
+5. **Ask them to make an account** at http://localhost:3014/signup. There's no confirmation email to wait for. They
+   choose the password; you don't see it.
 6. **Connect yourself.**
    - Claude Code: `claude mcp add --transport http sales http://localhost:3014/mcp`, then ask them to type `/mcp`,
      choose `sales` and sign in.

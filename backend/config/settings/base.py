@@ -130,6 +130,9 @@ PASSWORD_RESET_TIMEOUT = 60 * 60
 GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
 GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET", "").strip()
 
+# Asks new accounts to confirm their address, by email and in a bar in the app. Nothing depends on it.
+CONFIRM_EMAILS = False
+
 # The paid plan, sold through Dodo Payments. Live is https://live.dodopayments.com, with a key and product of its own.
 DODO_BASE_URL = os.environ.get("DODO_BASE_URL", "").strip().rstrip("/") or "https://test.dodopayments.com"
 DODO_API_KEY = os.environ.get("DODO_API_KEY", "").strip()

@@ -1,4 +1,5 @@
 import httpx
+from django.conf import settings
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.password_validation import validate_password
 from django.core.cache import cache
@@ -49,7 +50,7 @@ class MeOut(Schema):
 
     @staticmethod
     def resolve_confirm_email(user):
-        return user.email_confirmed_at is None and mail.available()
+        return settings.CONFIRM_EMAILS and user.email_confirmed_at is None and mail.available()
 
     @staticmethod
     def resolve_workspaces(user):
@@ -91,7 +92,8 @@ def signup(request, data: SignupIn):
             create_workspace(user, data.website)
     except IntegrityError:
         raise HttpError(400, "There is already an account with this email. Log in instead.") from None
-    send_confirmation.delay_on_commit(user.id)
+    if settings.CONFIRM_EMAILS:
+        send_confirmation.delay_on_commit(user.id)
     login(request, user)
     return user
 

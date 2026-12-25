@@ -40,7 +40,13 @@ def token_in(message):
     return re.search(r"token=(\S+)", message["textContent"])[1]
 
 
-def test_signing_up_asks_to_confirm_the_email(anyone, inbox, then):
+def test_nobody_has_to_confirm_their_email(anyone, inbox, then):
+    status, me = then(anyone, "POST", "/signup", {"email": "new@shop.com", "password": NEW})
+    assert (status, me["confirm_email"], inbox) == (200, False, [])
+
+
+def test_signing_up_can_ask_to_confirm_the_email(anyone, inbox, then, settings):
+    settings.CONFIRM_EMAILS = True
     _, me = then(anyone, "POST", "/signup", {"email": "New@shop.com", "password": NEW})
     assert me["confirm_email"]
     assert (inbox[0]["to"], inbox[0]["key"]) == ([{"email": "new@shop.com"}], "test-key")
@@ -99,7 +105,7 @@ def test_nobody_learns_who_has_an_account(anyone, user, inbox, then):
 
 
 def test_without_brevo_it_says_so(anyone, api, settings, inbox, then):
-    settings.MAIL_ENABLED = False
+    settings.MAIL_ENABLED, settings.CONFIRM_EMAILS = False, True
     assert anyone("POST", "/forgot-password", {"email": "me@shop.com"})[0] == 503
     assert not api("GET", "/me")[1]["confirm_email"]
     assert then(anyone, "POST", "/signup", {"email": "a@b.co", "password": NEW})[0] == 200
