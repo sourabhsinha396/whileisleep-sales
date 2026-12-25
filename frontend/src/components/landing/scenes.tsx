@@ -1,13 +1,11 @@
 import {
   ArrowBigUp,
   Ban,
-  Bot,
   Building2,
   CalendarClock,
   Check,
   History,
   Lightbulb,
-  Mail,
   Play,
   Send,
 } from "lucide-react";
@@ -16,85 +14,9 @@ import { Avatar } from "@/components/shell/Avatar";
 import { cn } from "@/lib/utils";
 import { Bar, Bars, landing, Tag } from "./parts";
 
-/* Five things the product does, each before and after. People and companies are made up. */
+/* Four things the product does, each before and after. People and companies are made up. */
 
 type Scene = { done: boolean };
-
-const LEADS = [
-  {
-    name: "Aisha Rahman",
-    role: "Head of support, Northdesk",
-    why: "Hiring for support",
-  },
-  { name: "Tom Becker", role: "Founder, Paperlane", why: "Just launched" },
-  {
-    name: "Mei Tanaka",
-    role: "Support lead, Coppermill",
-    why: "Slow to reply",
-  },
-];
-
-/** They ask for leads, and get people with a reason to write and an email address. */
-export function LeadsScene({ done }: Scene) {
-  return (
-    <div className="grid h-full grid-rows-[auto_1fr] sm:grid-cols-[4fr_7fr] sm:grid-rows-1">
-      <div className="flex flex-col justify-center gap-3 border-b p-4 text-[13px] sm:border-r sm:border-b-0 sm:p-6 sm:text-sm">
-        <p className="ml-auto w-fit max-w-[90%] rounded-2xl rounded-br-md bg-[var(--brand-strong)] px-3.5 py-2.5 text-white">
-          Find people who need our support tool
-        </p>
-        <div className="flex items-end gap-2">
-          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary-soft text-primary">
-            <Bot className="size-4" />
-          </span>
-          <p
-            key={String(done)}
-            className="land-in rounded-2xl rounded-bl-md bg-muted px-3.5 py-2.5 font-medium"
-          >
-            {done ? "Here are 3 leads." : "Looking..."}
-          </p>
-        </div>
-      </div>
-      <ul className="flex min-w-0 flex-col justify-center gap-2 bg-[var(--sheet)] p-3 sm:gap-3 sm:p-7">
-        {LEADS.map(({ name, role, why }, i) =>
-          done ? (
-            <li
-              key={name}
-              className="land-in shadow-card flex h-[4.75rem] items-center gap-3 rounded-2xl bg-card px-3 sm:h-[5.5rem] sm:gap-4 sm:px-5"
-              style={landing(300 + i * 350)}
-            >
-              <Avatar name={name} size={40} />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold sm:text-[15px]">
-                  {name}
-                </span>
-                <span className="block truncate text-xs text-muted-foreground sm:text-[13px]">
-                  {role}
-                </span>
-                <span className="mt-0.5 block truncate text-xs font-medium text-primary">
-                  {why}
-                </span>
-              </span>
-              <Tag icon={Mail} tone="good">
-                Email
-                <span className="-ml-0.5 max-sm:hidden">found</span>
-              </Tag>
-            </li>
-          ) : (
-            <li
-              key={name}
-              className="flex h-[4.75rem] items-center gap-3 rounded-2xl border-2 border-dashed px-3 sm:h-[5.5rem] sm:gap-4 sm:px-5"
-            >
-              <span className="size-10 rounded-full bg-muted-foreground/15" />
-              <span className="flex-1">
-                <Bars widths={["w-1/3", "w-1/2"]} />
-              </span>
-            </li>
-          ),
-        )}
-      </ul>
-    </div>
-  );
-}
 
 const COMPANIES = [
   { name: "Northdesk", ok: true },

@@ -44,10 +44,11 @@ test("the demo shows the feature they pick", async () => {
   expect(screen.getByText("Views of each video")).toBeInTheDocument();
 });
 
-test("whoever wants less motion sees how it ends", () => {
+test("whoever wants less motion sees how it ends", async () => {
   vi.stubGlobal("matchMedia", () => ({ matches: true }));
   show(<ProductDemo />);
-  expect(screen.getByText("Here are 3 leads.")).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "YouTube" }));
+  expect(screen.getByText("An idea for your own")).toBeInTheDocument();
 });
 
 test("the footer leads to the pages, and to the files for agents", () => {

@@ -13,11 +13,15 @@ and keeps the drafts, follow-ups and replies in one list. You read every draft a
 
 <p align="center">
   <a href="LICENSE"><img alt="Licence: MIT" src="https://img.shields.io/badge/licence-MIT-3b5bdb"></a>
-  <img alt="Works with any agent that speaks MCP" src="https://img.shields.io/badge/works%20with-Claude%20%C2%B7%20ChatGPT%20%C2%B7%20Codex%20%C2%B7%20Cursor-3b5bdb">
+  <img alt="Works with" src="https://img.shields.io/badge/works%20with-555">
+  <img alt="Claude" src="docs/badges/claude.svg">
+  <img alt="ChatGPT" src="docs/badges/chatgpt.svg">
+  <img alt="Codex" src="docs/badges/codex.svg">
+  <img alt="Cursor" src="docs/badges/cursor.svg">
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/leads.png" alt="You ask your agent for people who need your support tool. It answers with 3 leads, each with a name, a role, the reason they were picked, and a found work email." width="820">
+  <img src="docs/screenshots/leads.gif" alt="You ask for people in SF who need your chatbot. Claude and ChatGPT search a crowd, and three people are found and land in your list of leads, each with their work email." width="820">
 </p>
 
 <sub>The people and companies in the pictures are invented.</sub>

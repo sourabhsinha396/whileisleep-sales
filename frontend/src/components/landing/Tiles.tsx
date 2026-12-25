@@ -22,13 +22,13 @@ export function Tiles() {
       <Tile note="A guess can't be saved" title="No made-up numbers">
         <Numbers />
       </Tile>
-      <Tile note="It sees what you skip" title="It learns from you">
+      <Tile note="We see what you skip" title="We learn from you">
         <Learns />
       </Tile>
       <Tile note="They can't be written to again" title="No means no">
         <No />
       </Tile>
-      <Tile note="No answer yet" title="It knows when to ask again">
+      <Tile note="No answer yet" title="We know when to ask again">
         <FollowUp />
       </Tile>
       <Tile note="We found nobody" title="Then you don't pay">

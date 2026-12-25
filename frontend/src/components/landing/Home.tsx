@@ -73,8 +73,7 @@ export function Home() {
             </h1>
             <p className="mx-auto mt-6 max-w-xl text-[17px] text-balance text-muted-foreground">
               Your Claude or ChatGPT picks the companies and writes the emails.
-              We tell it who works there and find their work email. You press
-              send.
+              You press send.
             </p>
             <div className="mt-8 flex justify-center">
               <Start signedIn={signedIn} />
@@ -128,7 +127,7 @@ export function Home() {
         </Sheet>
 
         <Sheet id="promises">
-          <Title first="It does the looking." second="You keep the say." />
+          <Title first="Your agents do the work." second="You press send." />
           <Tiles />
         </Sheet>
 
@@ -153,7 +152,7 @@ export function Home() {
         </Sheet>
 
         <Sheet>
-          <Title first="Who needs you" second="this week?" />
+          <Title first="Start booking meetings" second="under a week" />
           <div className="mt-8 flex justify-center">
             <Start signedIn={signedIn} />
           </div>
