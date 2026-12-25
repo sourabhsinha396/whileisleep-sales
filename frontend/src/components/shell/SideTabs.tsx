@@ -1,8 +1,20 @@
+"use client";
+
 import { ArrowLeft, type LucideIcon } from "lucide-react";
 import Link from "next/link";
+import type { CSSProperties } from "react";
 
+import { type Column, ResizeHandle, useWidth } from "@/components/shell/Resize";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
+
+const MENU: Column = {
+  name: "second-menu",
+  label: "Width of this menu",
+  start: 224,
+  min: 176,
+  max: 320,
+};
 
 export interface SideTab<T extends string> {
   value: T;
@@ -34,6 +46,7 @@ export function SideTabs<T extends string>({
   /** The page's header and a TabsContent for each tab. */
   children: React.ReactNode;
 }) {
+  const width = useWidth(MENU);
   return (
     <Tabs
       orientation="vertical"
@@ -42,7 +55,10 @@ export function SideTabs<T extends string>({
       className="flex-1 gap-0 max-lg:flex-col"
     >
       {/* As tall as the sheet it stands in, which leaves 0.5rem above and below. */}
-      <div className="flex shrink-0 flex-col gap-2 px-3 pt-4 max-lg:border-b max-lg:border-border max-lg:pb-2 lg:sticky lg:top-0 lg:h-[calc(100dvh-1rem-var(--bar,0px))] lg:w-56 lg:gap-4 lg:overflow-y-auto lg:pt-5 lg:pb-4">
+      <div
+        style={{ "--menu": `${width}px` } as CSSProperties}
+        className="flex shrink-0 flex-col gap-2 px-3 pt-4 max-lg:border-b max-lg:border-border max-lg:pb-2 lg:sticky lg:top-0 lg:h-[calc(100dvh-1rem-var(--bar,0px))] lg:w-(--menu) lg:gap-4 lg:overflow-y-auto lg:pt-5 lg:pb-4"
+      >
         {back ? (
           <Link
             href={back.href}
@@ -84,6 +100,7 @@ export function SideTabs<T extends string>({
           ))}
         </TabsList>
       </div>
+      <ResizeHandle column={MENU} className="hidden lg:block" />
       <div className="@container flex min-w-0 flex-1 flex-col lg:border-l lg:border-border">
         {children}
       </div>

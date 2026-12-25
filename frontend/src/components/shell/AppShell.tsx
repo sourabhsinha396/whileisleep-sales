@@ -18,12 +18,19 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { type ComponentType, type ReactNode, useEffect, useState } from "react";
+import {
+  type ComponentType,
+  type CSSProperties,
+  type ReactNode,
+  useEffect,
+  useState,
+} from "react";
 
 import { Avatar } from "@/components/shell/Avatar";
 import { ConfirmBar } from "@/components/shell/ConfirmBar";
 import { LogoMark } from "@/components/shell/LogoMark";
 import { NewWorkspace } from "@/components/shell/NewWorkspace";
+import { type Column, ResizeHandle, useWidth } from "@/components/shell/Resize";
 import { useSignOut } from "@/components/shell/useSignOut";
 import { StartRow } from "@/components/start/StartRow";
 import {
@@ -53,6 +60,14 @@ const BELOW = [
   { label: "Settings", page: "settings", icon: Settings },
 ];
 
+const MENU: Column = {
+  name: "menu",
+  label: "Width of the menu",
+  start: 256,
+  min: 208,
+  max: 360,
+};
+
 /** The menu on the grey ground, and the page on a sheet beside it. */
 export function AppShell({
   workspaceKey,
@@ -61,6 +76,7 @@ export function AppShell({
   workspaceKey: string;
   children: ReactNode;
 }) {
+  const width = useWidth(MENU);
   const me = useMe();
   const workspace = useWorkspace(workspaceKey);
   const router = useRouter();
@@ -111,7 +127,10 @@ export function AppShell({
 
   return (
     <div className="app flex min-h-0 flex-1 flex-col md:flex-row">
-      <div className="flex shrink-0 flex-col px-3 pt-3 md:w-64 md:overflow-y-auto md:pt-4 md:pb-3">
+      <div
+        style={{ "--menu": `${width}px` } as CSSProperties}
+        className="flex shrink-0 flex-col px-3 pt-3 md:w-(--menu) md:overflow-y-auto md:pt-4 md:pb-3"
+      >
         <div className="flex items-center justify-between px-2 pb-3 md:pb-5">
           <span className="inline-flex items-center gap-2.5 text-[17px] leading-none font-bold tracking-tight">
             <LogoMark className="size-8" />
@@ -149,6 +168,8 @@ export function AppShell({
           <AccountMenu me={me.data} current={workspaceKey} />
         </div>
       </div>
+
+      <ResizeHandle column={MENU} className="hidden md:block" />
 
       <main
         className={cn(

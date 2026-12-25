@@ -1,13 +1,22 @@
 "use client";
 
 import { ArrowLeft, Loader2 } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 
 import { ItemDetail } from "@/components/outreach/ItemDetail";
 import { titleOf } from "@/components/outreach/text";
 import { Avatar } from "@/components/shell/Avatar";
+import { type Column, ResizeHandle, useWidth } from "@/components/shell/Resize";
 import type { Item } from "@/lib/api";
 import { cn } from "@/lib/utils";
+
+const LIST: Column = {
+  name: "people",
+  label: "Width of the list",
+  start: 288,
+  min: 220,
+  max: 480,
+};
 
 /** A list with one of its items open beside it, or over it where there is no room. */
 export function Queue({
@@ -26,6 +35,7 @@ export function Queue({
   hasAddress: boolean;
   empty: ReactNode;
 }) {
+  const width = useWidth(LIST);
   const [picked, setPicked] = useState<number | null>(openId ?? null);
   // Where the last one was, so finishing it opens the one that takes its place.
   const [place, setPlace] = useState(0);
@@ -63,8 +73,9 @@ export function Queue({
       <div className="flex min-h-full items-stretch">
         <ul
           aria-label="People"
+          style={{ "--list": `${width}px` } as CSSProperties}
           className={cn(
-            "w-full shrink-0 space-y-0.5 p-3 @3xl:sticky @3xl:top-0 @3xl:block @3xl:max-h-[calc(100dvh-1rem-var(--bar,0px))] @3xl:w-72 @3xl:self-start @3xl:overflow-y-auto",
+            "w-full shrink-0 space-y-0.5 p-3 @3xl:sticky @3xl:top-0 @3xl:block @3xl:max-h-[calc(100dvh-1rem-var(--bar,0px))] @3xl:w-(--list) @3xl:max-w-1/2 @3xl:self-start @3xl:overflow-y-auto",
             reading && "hidden",
           )}
         >
@@ -74,6 +85,7 @@ export function Queue({
             </li>
           ))}
         </ul>
+        <ResizeHandle column={LIST} className="hidden @3xl:block" />
         <div
           className={cn(
             "min-w-0 flex-1 p-4 @3xl:block @3xl:border-l @3xl:p-6",
