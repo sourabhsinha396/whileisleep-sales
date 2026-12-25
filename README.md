@@ -1,23 +1,67 @@
-# whileisleep sales
+<p align="center">
+  <img src="frontend/public/brand/logo.png" alt="whileisleep sales" width="88">
+</p>
 
-Finds customers for a product you sell, worked by your own Claude or ChatGPT.
+<h1 align="center">whileisleep sales</h1>
 
-Your agent chooses the companies and writes. This app says who works there, finds their work email, keeps the drafts,
-follow-ups and replies in one list, and remembers who you already wrote to. It also finds Reddit posts and posts on X
-worth answering, and YouTube videos that did far better than their channel usually does.
+<p align="center"><strong>Find customers with the Claude or ChatGPT you already pay for. No API key, no AI bill.</strong></p>
 
-You read every draft and send it yourself. On a paid plan it can also send from your own Gmail address, on a schedule
-you approve.
+<p align="center">
+Your agent picks the companies and writes the emails. This app tells it who works there, finds their work email,
+and keeps the drafts, follow-ups and replies in one list. You read every draft and press send.
+</p>
 
-## How it is built
+<p align="center">
+  <a href="LICENSE"><img alt="Licence: MIT" src="https://img.shields.io/badge/licence-MIT-3b5bdb"></a>
+  <img alt="Works with any agent that speaks MCP" src="https://img.shields.io/badge/works%20with-Claude%20%C2%B7%20ChatGPT%20%C2%B7%20Codex%20%C2%B7%20Cursor-3b5bdb">
+</p>
 
-- `backend`: Django with django-ninja, Celery, Postgres and Redis. It holds the API, the MCP server that agents connect
-  to (`apps/agents`), and one app each for outreach, sending, Reddit, X, YouTube videos and billing.
-- `frontend`: Next.js with React Query and Tailwind.
+<p align="center">
+  <img src="docs/screenshots/leads.png" alt="You ask your agent for people who need your support tool. It answers with 3 leads, each with a name, a role, the reason they were picked, and a found work email." width="820">
+</p>
+
+<sub>The people and companies in the pictures are invented.</sub>
+
+## No AI bill
+
+The thinking is done by the agent you already have: Claude, ChatGPT, Codex, Cursor, Gemini CLI, Grok, Mistral, or any
+other that can use an MCP server. It signs in through your browser, so there's no key to copy and nothing billed per
+token.
+
+| | |
+|---|---|
+| Choosing companies and writing emails | your own agent, on the plan you already pay for |
+| Who works there, and their work email | this app |
+| Who you already wrote to, and who said no | this app, so nobody is written to twice |
+| Sending | you, one draft at a time. On a paid plan, from your own Gmail on a schedule you approve |
+
+It also finds Reddit posts and posts on X worth answering, and YouTube videos that did far better than their channel
+usually does.
+
+## Connect your agent
+
+<p align="center">
+  <img src="docs/screenshots/connect.png" alt="You tell your agent to help you find customers and read llms.txt. It reads the guide, signs in through your browser, and reads what you sell." width="820">
+</p>
+
+Tell your agent: **"Help me find customers. Read http://localhost:3014/llms.txt"**. It adds the connection itself and
+asks you to sign in. Or add it by hand in Claude Code:
+
+```sh
+claude mcp add --transport http sales http://localhost:3014/mcp
+```
+
+Then type `/mcp` and sign in. Claude and ChatGPT on the web need a public address: set `SITE_URL` in `backend/.env` to
+it.
 
 ## Run it
 
 Needs Docker, Node 22 and pnpm.
+
+**With an agent:** clone this repository, open it in Claude Code or Codex, and say **"set this up"**. It follows
+[AGENTS.md](AGENTS.md): checks what's installed, starts everything, and connects itself.
+
+**By hand:**
 
 ```sh
 cp backend/.env.example backend/.env
@@ -29,6 +73,12 @@ pnpm --dir frontend dev
 
 Open http://localhost:3014. After changing `backend/.env`, run
 `docker compose --project-directory backend restart web worker`.
+
+## How it is built
+
+- `backend`: Django with django-ninja, Celery, Postgres and Redis. It holds the API, the MCP server that agents connect
+  to (`apps/agents`), and one app each for outreach, sending, Reddit, X, YouTube videos and billing.
+- `frontend`: Next.js with React Query and Tailwind.
 
 ## Keys
 
@@ -53,9 +103,8 @@ them. `ENCRYPTION_KEYS` protects stored keys and mail permissions: see `backend/
 
 ## Payments
 
-The paid plans are sold through Dodo Payments. Put `DODO_API_KEY` in `backend/.env` and run
-`manage.py billing_setup --create`, which makes both products and prints the `DODO_PRODUCT_ID` and
-`DODO_PRO_PRODUCT_ID` to add. That is Dodo's test mode. For real payments, set
+The paid plan is sold through Dodo Payments. Put `DODO_API_KEY` in `backend/.env` and run
+`manage.py billing_setup --create`, which makes the product and prints the `DODO_PRODUCT_ID` to add. That is Dodo's test mode. For real payments, set
 `DODO_BASE_URL=https://live.dodopayments.com` with a live key, and run it again.
 
 Without a key nothing is on sale, and an account can be set to paid in the admin, at http://localhost:8014/admin.
@@ -65,15 +114,6 @@ Without a key nothing is on sale, and an account can be set to paid in the admin
 The privacy, terms and refund pages say who runs the site. A production build of the frontend needs `COMPANY_NAME` and
 `COMPANY_EMAIL`, see `frontend/.env.example`. The pages were not written by a lawyer. If you run this for others, have
 one read them.
-
-## Connect an agent
-
-```sh
-claude mcp add --transport http sales http://localhost:3014/mcp
-```
-
-Then type `/mcp` in Claude Code and sign in. Claude and ChatGPT on the web need a public address: set `SITE_URL` in
-`backend/.env` to it. `http://localhost:3014/llms.txt` tells an agent how to set itself up.
 
 ## Test it
 

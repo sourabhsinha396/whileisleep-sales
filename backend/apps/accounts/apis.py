@@ -44,8 +44,6 @@ class MeOut(Schema):
     email: str
     name: str
     paid: bool
-    # Which paid plan, while they pay.
-    plan: str
     confirm_email: bool
     workspaces: list[WorkspaceRow]
 

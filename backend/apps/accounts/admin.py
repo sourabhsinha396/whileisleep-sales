@@ -32,14 +32,14 @@ class UserAdmin(ColumnInputs, DjangoUserAdmin):
 
     form = ChangeForm
     add_form = AddForm
-    list_display = ["email", "name", "paid", "plan", "is_active", "is_staff", "date_joined", "last_login"]
+    list_display = ["email", "name", "paid", "is_active", "is_staff", "date_joined", "last_login"]
     list_filter = []
     filter_horizontal = []
     autocomplete_fields = ["groups", "user_permissions"]
     search_fields = ["email", "name"]
     ordering = ["-date_joined"]
     fieldsets = [
-        (None, {"fields": ["email", "name", "password", "paid", "plan"]}),
+        (None, {"fields": ["email", "name", "password", "paid"]}),
         (
             "Dates",
             {

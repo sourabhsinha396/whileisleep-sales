@@ -67,7 +67,7 @@ def test_nobody_is_looked_up_who_said_no(ask, ice, paid, workspace):  # noqa: F8
 def test_looking_people_up_is_for_the_paid_plans(ask, ice, paid, settings):  # noqa: F811
     paid.paid = False
     paid.save()
-    assert "paid plans" in ask(("smile1.test", "Smile 1")) and not ice.asked
+    assert "paid plan" in ask(("smile1.test", "Smile 1")) and not ice.asked
     paid.paid = True
     paid.save()
     settings.CREDITS_PER_MONTH = 0

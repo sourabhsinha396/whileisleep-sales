@@ -80,7 +80,7 @@ def people_at(workspace: Workspace, companies: list[tuple[str, str]], titles: li
     if not keys.full(user, keys.S.ICYPEAS):
         raise HttpError(
             400,
-            "Looking up people at a company is part of the paid plans, or free with their own Icypeas key, which they "
+            "Looking up people at a company is part of the paid plan, or free with their own Icypeas key, which they "
             "add in Settings under Keys. Without either, save_people with the website still looks for an address "
             "the company publishes.",
         )
@@ -95,7 +95,7 @@ def people_at(workspace: Workspace, companies: list[tuple[str, str]], titles: li
     search = {d: c for _, d, c in asked if d and may_contact(workspace, "", d)}
     today = f"companies:{user.id}:{timezone.now():%Y-%m-%d}"
     cache.add(today, 0, 60 * 60 * 25)
-    most = usage.a_day(user, COMPANIES_A_DAY)
+    most = COMPANIES_A_DAY
     if search and cache.incr(today, len(search)) > most:
         cache.decr(today, len(search))
         raise HttpError(429, f"You can look up people at {most} companies a day. Come back tomorrow.")

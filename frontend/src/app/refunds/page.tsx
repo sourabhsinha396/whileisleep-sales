@@ -3,6 +3,9 @@ import type { Metadata } from "next";
 
 import { MailLink, PolicyPage } from "@/components/legal/PolicyPage";
 import { company } from "@/lib/company";
+import { CREDITS } from "@/lib/plan";
+
+const number = (n: number) => n.toLocaleString("en");
 
 export const metadata: Metadata = {
   title: "Refund policy · whileisleep sales",
@@ -19,8 +22,8 @@ export default function RefundsPage() {
       facts={[
         {
           icon: CalendarClock,
-          title: "3 days to ask",
-          text: "For a full refund, from your first payment.",
+          title: "Ask at any time",
+          text: "While your plan is active, for the credits you haven't used.",
         },
         {
           icon: CircleCheck,
@@ -35,50 +38,36 @@ export default function RefundsPage() {
       ]}
       sections={[
         {
-          id: "first-payment",
-          title: "Your first payment",
+          id: "unused-credits",
+          title: "Credits you haven't used",
           body: (
             <>
               <p>
-                If the paid plan isn't for you, ask within 3 days of your first
-                payment and we refund all of it. Your account goes back to the
+                If the paid plan isn't for you, ask at any time while it is
+                active.{" "}
+                <strong>
+                  We refund the share of your last payment that matches the
+                  credits you haven't used this month.
+                </strong>{" "}
+                With all {number(CREDITS)} credits left that is everything you
+                paid. With half of them left it is half.
+              </p>
+              <p>
+                Your plan ends when we refund it. Your account goes back to the
                 free plan, and you keep your lists and drafts.
               </p>
             </>
           ),
         },
         {
-          id: "renewals",
-          title: "After that",
+          id: "earlier-months",
+          title: "Earlier months",
           body: (
             <>
               <p>
-                After those 3 days there are no refunds, and none for renewals
-                or for moving to a bigger plan.
-              </p>
-            </>
-          ),
-        },
-        {
-          id: "cancelling",
-          title: "Cancelling",
-          body: (
-            <>
-              <p>
-                You can cancel at any time in Settings, and the plan won't
-                renew. You keep it until the end of the time you paid for.
-              </p>
-            </>
-          ),
-        },
-        {
-          id: "mistakes",
-          title: "Our mistakes",
-          body: (
-            <>
-              <p>
-                If we charged you twice or by mistake, we refund it in full, no
-                matter when you tell us.
+                Credits don't carry over to the next month, so there is no
+                refund for months that have ended, or for a plan that is no
+                longer active.
               </p>
             </>
           ),

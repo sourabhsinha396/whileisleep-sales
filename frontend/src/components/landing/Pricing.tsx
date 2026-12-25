@@ -1,14 +1,13 @@
 import { Check } from "lucide-react";
 import Link from "next/link";
 
-import { PLANS, VIDEOS_PER_TOPIC } from "@/lib/plan";
+import { PLAN, VIDEOS_PER_TOPIC } from "@/lib/plan";
 import { cn } from "@/lib/utils";
 
 const number = (n: number) => n.toLocaleString("en");
-const { starter, pro } = PLANS;
 
 /** The most of each when the credits go on that alone, which the line under the cards says. */
-const finds = ({ most }: typeof starter) => [
+const finds = ({ most }: typeof PLAN) => [
   `Up to ${number(most.emails)} emails`,
   `Outliers in ${number(most.topics * VIDEOS_PER_TOPIC)} YouTube videos`,
   `Up to ${number(most.reddit)} Reddit posts to answer`,
@@ -22,29 +21,21 @@ const CARDS = [
     gets: [
       "Unlimited outreach by your Agent",
       "Your agent e.g. Claude/ChatGPT",
+      "Your API Keys for every platform you need",
     ],
   },
   {
-    name: starter.name,
-    price: starter.price,
-    gets: [
-      ...finds(starter),
-      "Your agent asks who works where",
-      "Sends from your address",
-    ],
+    name: "Paid",
+    price: PLAN.price,
+    gets: [...finds(PLAN), "Your agent can do mostly everything"],
     best: true,
-  },
-  {
-    name: pro.name,
-    price: pro.price,
-    gets: [...finds(pro), "A 3D video every day", "Planned with our team"],
   },
 ];
 
 export function Pricing({ href }: { href: string }) {
   return (
     <>
-      <ul className="mx-auto mt-14 grid max-w-5xl gap-3 md:grid-cols-3">
+      <ul className="mx-auto mt-14 grid max-w-3xl gap-3 md:grid-cols-2">
         {CARDS.map(({ name, price, gets, best }) => (
           <li
             key={name}
@@ -75,7 +66,7 @@ export function Pricing({ href }: { href: string }) {
               href={href}
               className={cn("btn h-11!", best ? "btn-primary" : "btn-plain")}
             >
-              {price ? `Choose ${name}` : "Start free"}
+              {price ? "Get the paid plan" : "Start free"}
             </Link>
           </li>
         ))}
@@ -84,7 +75,7 @@ export function Pricing({ href }: { href: string }) {
         Spend your monthly credits on any mix. Each number is the most if they
         all go on that.
         <span className="mt-1 block">
-          Full refund within 3 days of your first payment.
+          Ask at any time, and we refund the credits you haven't used.
         </span>
       </p>
     </>

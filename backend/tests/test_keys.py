@@ -43,7 +43,7 @@ def test_a_key_the_service_refuses_is_not_saved(api, fake_web, user):
 
 def test_with_their_icypeas_key_the_free_plan_looks_people_up(ask, ice, user, settings):  # noqa: F811
     ice.rows = [person(1)]
-    assert "paid plans" in str(ask(("smile1.test", "Smile 1")))
+    assert "paid plan" in str(ask(("smile1.test", "Smile 1")))
     own(user, icypeas="ice")
     # Ours is gone, so it can only be theirs.
     settings.ICYPEAS_API_KEY = ""

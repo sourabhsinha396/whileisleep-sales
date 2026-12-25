@@ -16,10 +16,6 @@ class UserManager(BaseUserManager):
 
 
 class User(AbstractUser):
-    class Plan(models.TextChoices):
-        STARTER = "starter", "Starter"
-        PRO = "pro", "Pro"
-
     username = None
     first_name = None
     last_name = None
@@ -27,8 +23,6 @@ class User(AbstractUser):
     name = models.CharField(max_length=120, blank=True)
     # Follows their subscription, see apps.billing. Can also be set by hand in the admin.
     paid = models.BooleanField(default=False)
-    # Which one, while they pay.
-    plan = models.CharField(max_length=10, choices=Plan, default=Plan.STARTER)
     email_confirmed_at = models.DateTimeField(null=True, blank=True)
     # The one email we write for each account.
     first_email_at = models.DateTimeField(null=True, blank=True)
@@ -46,10 +40,6 @@ class User(AbstractUser):
 
     def __str__(self):
         return self.email
-
-    @property
-    def is_pro(self) -> bool:
-        return self.paid and self.plan == self.Plan.PRO
 
 
 class ApiKey(models.Model):

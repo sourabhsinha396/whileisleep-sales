@@ -35,25 +35,15 @@ export interface Me {
   email: string;
   name: string;
   paid: boolean;
-  /** Which paid plan, while they pay. */
-  plan: PlanName;
   /** We asked them to confirm their address, and they haven't yet. */
   confirm_email: boolean;
   workspaces: { key: string; name: string; website: string }[];
 }
-export type PlanName = "starter" | "pro";
 /** Where the account stands with paying. */
 export interface Plan {
   paid: boolean;
-  /** Which one, while they pay. */
-  plan: PlanName;
-  /** The one it changes to at the next payment. */
-  next_plan: PlanName | "";
-  /** Waiting for the payment that turns Pro on. */
-  moving_up: boolean;
-  /** Whether anything can be bought here, and which plans. */
+  /** Whether it can be bought here. */
   available: boolean;
-  on_sale: PlanName[];
   /** Empty for someone who never paid. */
   status: string;
   next_billing_at: string | null;
@@ -98,7 +88,7 @@ export interface ApiKey {
   service: Service;
   ending: string;
 }
-export type HiddenPage = "youtube" | "reddit" | "x" | "shorts";
+export type HiddenPage = "youtube" | "reddit" | "x";
 export interface WorkspaceFields {
   name: string;
   about: string;

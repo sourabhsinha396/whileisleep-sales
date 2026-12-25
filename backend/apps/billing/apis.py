@@ -18,15 +18,8 @@ api = Router(tags=["billing"])
 
 class PlanOut(Schema):
     paid: bool
-    # Which one, while they pay.
-    plan: User.Plan
-    # The one it changes to at the next payment, or empty.
-    next_plan: User.Plan | Literal[""]
-    # Waiting for the payment that turns Pro on.
-    moving_up: bool
-    # Whether anything can be bought here, and which plans.
+    # Whether it can be bought here.
     available: bool
-    on_sale: list[User.Plan]
     # Empty for an account that never paid, or that we set to paid by hand.
     status: str
     next_billing_at: datetime | None
@@ -57,15 +50,6 @@ class LinkOut(Schema):
     url: str
 
 
-class PlanIn(Schema):
-    plan: User.Plan = User.Plan.STARTER
-
-
-class CostOut(Schema):
-    cents: int
-    currency: str
-
-
 def unavailable(error: dodo.DodoError) -> HttpError:
     log.warning("Dodo: %s", error)
     return HttpError(502, "The payment service didn't answer. Try again in a minute.")
@@ -87,11 +71,7 @@ def state(user: User) -> dict:
     subscription = services.current(user)
     return {
         "paid": user.paid,
-        "plan": user.plan,
-        "next_plan": subscription.next_plan if subscription and user.paid else "",
-        "moving_up": bool(subscription and subscription.moving_up_at),
         "available": services.available(),
-        "on_sale": list(services.products()),
         "status": subscription.status if subscription else "",
         "next_billing_at": subscription.next_billing_at if subscription else None,
         "cancels": bool(subscription and subscription.cancels),
@@ -104,41 +84,17 @@ def report(request):
 
 
 @api.post("/workspaces/{key}/plan/checkout", response=LinkOut)
-def checkout(request, key: str, data: PlanIn = PlanIn()):  # noqa: B008
+def checkout(request, key: str):
     """Where they pay."""
     back = site(request, key)
-    if data.plan not in services.products():
-        raise HttpError(400, "This plan isn't on sale yet.")
+    if not services.available():
+        raise HttpError(400, "The paid plan isn't on sale yet.")
     try:
-        return {"url": services.checkout_url(request.user, back, data.plan)}
+        return {"url": services.checkout_url(request.user, back)}
     except services.AlreadyPaid:
         raise HttpError(400, "You already have a paid plan. Reload this page to see it.") from None
     except dodo.DodoError as error:
         raise unavailable(error) from error
-
-
-@api.post("/plan/cost", response=CostOut)
-def cost(request, data: PlanIn):
-    """What moving up would take from their card today."""
-    try:
-        cents, currency = services.change_cost(request.user, data.plan)
-    except services.CannotChange as error:
-        raise HttpError(400, str(error)) from None
-    except dodo.DodoError as error:
-        raise unavailable(error) from error
-    return {"cents": cents, "currency": currency}
-
-
-@api.post("/plan/change", response=PlanOut)
-def change(request, data: PlanIn):
-    """Moves up now, or down at the next payment."""
-    try:
-        services.change_plan(request.user, data.plan)
-    except services.CannotChange as error:
-        raise HttpError(400, str(error)) from None
-    except dodo.DodoError as error:
-        raise unavailable(error) from error
-    return state(request.user)
 
 
 @api.post("/workspaces/{key}/plan/manage", response=LinkOut)

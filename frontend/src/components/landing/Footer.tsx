@@ -12,7 +12,6 @@ const GROUPS: { title: string; links: [label: string, href: string][] }[] = [
     links: [
       ["How it works", "/#demo"],
       ["Pricing", "/#pricing"],
-      ["3D Shorts", "/#shorts"],
       ["Questions", "/#questions"],
     ],
   },
@@ -27,6 +26,7 @@ const GROUPS: { title: string; links: [label: string, href: string][] }[] = [
     title: "Company",
     links: [
       ["whileisleep.chat", "https://whileisleep.chat"],
+      ["Book a demo", "/demo"],
       ["Log in", "/login"],
       ["Sign up", "/signup"],
     ],
@@ -60,7 +60,7 @@ export function Footer() {
             whileisleep sales
           </Link>
           <p className="mt-4 text-sm text-muted-foreground">
-            Your agent finds leads. You press send.
+            Find customers with the AI you already pay for.
           </p>
         </div>
         <nav

@@ -5,8 +5,6 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { PageHeader } from "@/components/shell/PageHeader";
-import type { PlanName } from "@/lib/api";
-import { PLANS } from "@/lib/plan";
 import { usePlan } from "@/lib/query";
 
 const ASK_EVERY = 3_000;
@@ -14,17 +12,10 @@ const ASK_EVERY = 3_000;
 const GIVE_UP_AFTER = 120_000;
 
 /** Where people land after paying. We ask Dodo about their payment, whatever the address says. */
-export function PaidPage({
-  workspaceKey,
-  wanted,
-}: {
-  workspaceKey: string;
-  wanted: PlanName;
-}) {
+export function PaidPage({ workspaceKey }: { workspaceKey: string }) {
   const [waiting, setWaiting] = useState(true);
   const plan = usePlan(waiting ? ASK_EVERY : false);
-  // Someone moving up to Pro already pays for Starter.
-  const paid = Boolean(plan.data?.paid && plan.data.plan === wanted);
+  const paid = Boolean(plan.data?.paid);
   useEffect(() => {
     const timer = setTimeout(() => setWaiting(false), paid ? 0 : GIVE_UP_AFTER);
     return () => clearTimeout(timer);
@@ -32,7 +23,7 @@ export function PaidPage({
   const [Icon, title, text] = paid
     ? [
         CircleCheck,
-        `You're on ${PLANS[wanted].name}`,
+        "You're on the paid plan",
         "Thank you. Dodo Payments, who handled the payment, emails you the invoice.",
       ]
     : waiting
@@ -40,7 +31,7 @@ export function PaidPage({
       : [
           Clock,
           "We don't see your payment yet",
-          "Some banks take a while, in India up to two days. You don't have to stay here: the plan starts by itself once the payment is through. If it doesn't go through, you keep the plan you had.",
+          "Some banks take a while, in India up to two days. You don't have to stay here: the plan starts by itself once the payment is through. If it doesn't go through, you stay on the free plan.",
         ];
   return (
     <>

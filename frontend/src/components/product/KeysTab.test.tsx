@@ -10,7 +10,6 @@ const none: ApiKey[] = SERVICES.map(({ service }) => ({ service, ending: "" }));
 const me = {
   email: "me@shop.com",
   paid: false,
-  plan: "starter",
   workspaces: [],
 };
 

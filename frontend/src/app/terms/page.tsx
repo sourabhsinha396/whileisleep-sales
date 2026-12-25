@@ -198,20 +198,12 @@ export default function TermsPage() {
           body: (
             <>
               <p>
-                The free plan costs nothing. The paid plans renew every month
-                until you cancel, and you see the price before you pay. If you
-                move to a bigger plan, you pay for a new month at once, less
-                what is left of the old one. Moving to a smaller plan starts
-                with your next payment. Dodo Payments sells it for us: they take
-                the payment, add the tax that applies and send the invoice. You
-                can cancel under Settings. The{" "}
-                <Link href="/refunds">refund policy</Link> says when you get
-                your money back.
-              </p>
-              <p>
-                Pro includes one short 3D video for every day of your
-                subscription. We agree on the topics and the calendar with you
-                first, and then our team makes them.
+                The free plan costs nothing. The paid plan renews every month
+                until you cancel, and you see the price before you pay. Dodo
+                Payments sells it for us: they take the payment, add the tax
+                that applies and send the invoice. You can cancel under
+                Settings. The <Link href="/refunds">refund policy</Link> says
+                when you get your money back.
               </p>
             </>
           ),

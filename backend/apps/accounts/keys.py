@@ -51,7 +51,7 @@ def covers(user: User, service: str, ai: bool | None = None) -> bool:
 
 
 def full(user: User, service: str, ai: bool | None = None) -> bool:
-    """Whether they get what the paid plans get from this service."""
+    """Whether they get what the paid plan gets from this service."""
     return user.paid or covers(user, service, ai)
 
 

@@ -5,7 +5,6 @@ import {
   BotMessageSquare,
   Check,
   ChevronsUpDown,
-  Clapperboard,
   CreditCard,
   ListChecks,
   LogOut,
@@ -37,7 +36,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { XMark } from "@/components/x/XMark";
 import { ApiError, type Me } from "@/lib/api";
-import { PLANS } from "@/lib/plan";
 import { useMe, useWorkspace } from "@/lib/query";
 import { ThemeToggle } from "@/lib/theme";
 import { cn } from "@/lib/utils";
@@ -48,7 +46,6 @@ const MAIN = [
   { label: "YouTube", page: "youtube", icon: SquarePlay },
   { label: "Reddit", page: "reddit", icon: MessagesSquare },
   { label: "X", page: "x", icon: XMark },
-  { label: "3D Shorts", page: "shorts", icon: Clapperboard },
 ];
 const BELOW = [
   { label: "My product", page: "product", icon: Package },
@@ -265,7 +262,7 @@ function AccountMenu({
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-semibold">{name}</span>
             <span className="block text-xs text-muted-foreground">
-              {me?.paid ? `${PLANS[me.plan].name} plan` : "Free plan"}
+              {me?.paid ? "Paid plan" : "Free plan"}
             </span>
           </span>
         )}

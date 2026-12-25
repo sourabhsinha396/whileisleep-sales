@@ -26,13 +26,12 @@ test("a page they don't use is switched off, and another back on", async () => {
 
 test("the menu leaves out what they hid", async () => {
   fakeApi({
-    "GET /workspaces/k1": workspace({ hidden_pages: ["x", "shorts"] }),
+    "GET /workspaces/k1": workspace({ hidden_pages: ["x", "youtube"] }),
     "GET /workspaces/k1/steps": [],
     "GET /me": {
       email: "me@shop.com",
       name: "",
       paid: false,
-      plan: "starter",
       confirm_email: false,
       workspaces: [{ key: "k1", name: "Tests4Hire", website: "" }],
     },
@@ -42,6 +41,6 @@ test("the menu leaves out what they hid", async () => {
   await waitFor(() =>
     expect(screen.queryByRole("link", { name: "X" })).not.toBeInTheDocument(),
   );
-  expect(screen.queryByRole("link", { name: "3D Shorts" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "YouTube" })).toBeNull();
   expect(screen.getByRole("link", { name: "Outreach" })).toBeVisible();
 });

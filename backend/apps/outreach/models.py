@@ -3,6 +3,7 @@ import hashlib
 from django.db import models
 from django.db.models import Q
 from django.db.models.functions import Now
+from django.utils import timezone
 
 from apps.workspaces.models import Audience, Workspace
 
@@ -53,6 +54,35 @@ class Person(models.Model):
 
 def fingerprint(value: str) -> str:
     return hashlib.sha256(value.strip().lower().encode()).hexdigest()
+
+
+class GuessTally(models.Model):
+    """How often checking likely addresses at Reoon finds one, a day. A lookup tries up to two, at about $0.0012 each,
+    and one that is confirmed saves a search at Icypeas, at about $0.01. Worth it when `confirmed` is more than a
+    quarter of `checks`."""
+
+    # As text, such as 2026-12-24, so that the admin can search for a month.
+    day = models.CharField(max_length=10, unique=True)
+    lookups = models.PositiveIntegerField(default=0)
+    checks = models.PositiveIntegerField(default=0)
+    confirmed = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["-day"]
+
+    def __str__(self):
+        return f"{self.day}: {self.confirmed} of {self.lookups} lookups, {self.checks} checks"
+
+    @classmethod
+    def add(cls, checks: int, confirmed: bool) -> None:
+        if not checks:
+            return
+        row, _ = cls.objects.get_or_create(day=timezone.now().date().isoformat())
+        cls.objects.filter(pk=row.pk).update(
+            lookups=models.F("lookups") + 1,
+            checks=models.F("checks") + checks,
+            confirmed=models.F("confirmed") + int(confirmed),
+        )
 
 
 class Removal(models.Model):

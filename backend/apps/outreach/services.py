@@ -60,7 +60,7 @@ def spend_a_find(user, person: Person | None = None) -> None:
     """Takes the credits before we look. `find_address` gives them back when there's no address of theirs."""
     day = f"finds:{user.id}:{timezone.now():%Y-%m-%d}"
     cache.add(day, 0, 60 * 60 * 25)
-    most = usage.a_day(user, settings.FINDS_PER_DAY)
+    most = settings.FINDS_PER_DAY
     if cache.incr(day) > most:
         raise HttpError(429, f"You can look up {most} companies a day. Come back tomorrow.")
     amount = usage.price("email")

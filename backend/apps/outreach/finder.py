@@ -14,7 +14,7 @@ import httpx
 
 from config import web
 
-from .models import Person
+from .models import GuessTally, Person
 
 PAGE_WORDS = re.compile(r"contact|about|team|privacy|terms|legal|imprint|impressum|founder|company", re.I)
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
@@ -150,19 +150,25 @@ def daily_credits(key: str) -> int:
 
 def check_guesses(found: Found, key: str) -> None:
     """Sets an address that Reoon confirms, and notes why not when there's none."""
-    for guess in found.guesses:
-        if daily_credits(key) <= 0:
-            found.note = "We've checked enough addresses for today. Try again tomorrow."
-            return
-        verdict = reoon("verify", key, email=guess, mode="power").get("status")
-        if verdict in ("safe", "valid"):
-            found.email, found.status = guess, Person.EmailStatus.CHECKED
-            return
-        if verdict in ("catch_all", "unknown"):
-            # The domain accepts anything, so checking more guesses would tell us nothing.
-            found.note = f"{guess} is likely, but their mail server won't confirm it."
-            return
-    found.note = "None of the likely addresses exist."
+    checks = 0
+    try:
+        for guess in found.guesses:
+            if daily_credits(key) <= 0:
+                found.note = "We've checked enough addresses for today. Try again tomorrow."
+                return
+            checks += 1
+            verdict = reoon("verify", key, email=guess, mode="power").get("status")
+            if verdict in ("safe", "valid"):
+                found.email, found.status = guess, Person.EmailStatus.CHECKED
+                return
+            if verdict in ("catch_all", "unknown"):
+                # The domain accepts anything, so checking more guesses would tell us nothing.
+                found.note = f"{guess} is likely, but their mail server won't confirm it."
+                return
+        found.note = "None of the likely addresses exist."
+    finally:
+        # To find out whether this is cheaper than going straight to Icypeas.
+        GuessTally.add(checks, found.status == Person.EmailStatus.CHECKED)
 
 
 def find(domain: str, reoon_key: str = "", read: Callable = web.read) -> Found:

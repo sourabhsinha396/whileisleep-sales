@@ -75,8 +75,8 @@ def test_accounts_can_be_added_and_changed(staff):
     assert staff.post(page(User, "add"), {"email": "New@Shop.com", **password}).status_code == 302
     user = User.objects.get(email="new@shop.com")
     assert user.check_password("long-enough-pass")
-    save(staff, user, paid="on", plan="pro")
-    assert user.is_pro and user.check_password("long-enough-pass")
+    save(staff, user, paid="on")
+    assert user.paid and user.check_password("long-enough-pass")
 
 
 def test_adding_with_a_date_the_database_sets(staff, workspace):

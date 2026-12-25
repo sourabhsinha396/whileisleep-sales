@@ -13,7 +13,7 @@ beforeEach(() => {
   router.push.mockClear();
 });
 
-const me = { email: "me@shop.com", name: "", paid: false, plan: "starter" };
+const me = { email: "me@shop.com", name: "", paid: false };
 
 test("an account without a product can add one", async () => {
   fakeApi({

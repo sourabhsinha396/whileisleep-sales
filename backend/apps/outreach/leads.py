@@ -317,7 +317,7 @@ def allowed_today(workspace: Workspace, ours: bool = True) -> bool:
     """`ours`: on our key, where all accounts together also have a limit."""
     today = f"{timezone.now():%Y-%m-%d}"
     for name, most in (
-        (f"people-searches:{workspace.owner_id}:{today}", usage.a_day(workspace.owner, SEARCHES_A_DAY)),
+        (f"people-searches:{workspace.owner_id}:{today}", SEARCHES_A_DAY),
         *([(f"people-searches:{today}", settings.PEOPLE_SEARCHES_PER_DAY)] if ours else []),
     ):
         cache.add(name, 0, 60 * 60 * 25)

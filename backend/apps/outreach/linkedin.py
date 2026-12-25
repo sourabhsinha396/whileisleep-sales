@@ -7,7 +7,6 @@ from django.db.models import Q
 from django.utils import timezone
 from ninja.errors import HttpError
 
-from apps.accounts import usage
 from apps.workspaces.models import Workspace
 from apps.workspaces.reading import clean
 from config import ai
@@ -106,7 +105,7 @@ def write(item: QueueItem) -> None:
     user = item.workspace.owner
     day = f"linkedin-notes:{user.id}:{timezone.now():%Y-%m-%d}"
     cache.add(day, 0, 60 * 60 * 25)
-    most = usage.a_day(user, WRITTEN_A_DAY)
+    most = WRITTEN_A_DAY
     if cache.incr(day) > most:
         raise HttpError(
             429, f"We can write {most} notes a day for you. Come back tomorrow, or write this one yourself."

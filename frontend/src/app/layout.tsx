@@ -22,7 +22,8 @@ const OG = {
 
 export const metadata: Metadata = {
   title: "whileisleep sales",
-  description: "Find people to write to, and write to them.",
+  description:
+    "Find customers with the Claude or ChatGPT you already pay for. No API key, no AI bill.",
   icons: "/brand/logo.png",
   // The picture a link to us shows in a chat or a post. It needs the full address of the site.
   metadataBase: new URL(process.env.SITE_URL || "http://localhost:3014"),

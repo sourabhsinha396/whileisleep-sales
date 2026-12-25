@@ -135,10 +135,8 @@ GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET", "").strip()
 DODO_BASE_URL = os.environ.get("DODO_BASE_URL", "").strip().rstrip("/") or "https://test.dodopayments.com"
 DODO_API_KEY = os.environ.get("DODO_API_KEY", "").strip()
 DODO_PRODUCT_ID = os.environ.get("DODO_PRODUCT_ID", "").strip()
-DODO_PRO_PRODUCT_ID = os.environ.get("DODO_PRO_PRODUCT_ID", "").strip()
 # What billing_setup makes the product with. The pages say it too: frontend/src/lib/plan.ts.
 PLAN_PRICE_CENTS = 1900
-PRO_PRICE_CENTS = 9900
 
 # Across every account. Six calls or so per new account.
 AI_CALLS_PER_DAY = 400
@@ -149,10 +147,6 @@ FINDS_PER_DAY = 50
 # YouTube is free, but Google gives us 100 searches a day for everyone together. AI adds about $0.15.
 # The Plan page says what these can bring at most: change frontend/src/lib/plan.ts with them.
 CREDITS_PER_MONTH = 750
-# Pro may cost us up to $50, half its price: the owner wanted more in it than the 40% rule gives.
-# It may also do three times as much in a day.
-PRO_CREDITS_PER_MONTH = 5000
-PRO_TIMES_A_DAY = 3
 # "companies" is for up to 5 of them where we know someone.
 CREDITS = {
     "email": 2,

@@ -14,7 +14,6 @@ const me = {
   email: "me@shop.com",
   name: "",
   paid: false,
-  plan: "starter" as const,
   confirm_email: false,
   workspaces: [
     { key: "k1", name: "Tests4Hire", website: "" },

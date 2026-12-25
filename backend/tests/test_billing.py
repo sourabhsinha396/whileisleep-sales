@@ -44,7 +44,6 @@ class FakeDodo:
 @pytest.fixture
 def dodo(fake_web, settings):
     settings.DODO_BASE_URL, settings.DODO_API_KEY, settings.DODO_PRODUCT_ID = DODO, "k", "pdt_1"
-    settings.DODO_PRO_PRODUCT_ID = "pdt_pro"
     return FakeDodo(fake_web)
 
 
@@ -62,7 +61,7 @@ def test_paying_turns_the_plan_on_when_they_return(api, path, plan, dodo, user, 
     assert api("POST", f"{path}/checkout") == (200, {"url": "https://dodo.test/1"})
     (asked,) = dodo.sent
     assert asked["product_cart"] == [{"product_id": "pdt_1", "quantity": 1}]
-    assert asked["return_url"] == f"https://sales.test/w/{workspace.key}/paid?plan=starter"
+    assert asked["return_url"] == f"https://sales.test/w/{workspace.key}/paid"
     assert asked["feature_flags"]["always_create_new_customer"] is True
     # Coming back without having paid gives nothing.
     assert plan()["paid"] is False
@@ -167,88 +166,3 @@ def test_paid_by_hand_stays_and_without_a_key_nothing_is_sold(api, path, plan, u
     user.save()
     check_payments()
     assert plan()["paid"] is True and not Checkout.objects.exists()
-
-
-@pytest.fixture
-def starter(api, path, plan, dodo):
-    api("POST", f"{path}/checkout")
-    dodo.pay()
-    plan()
-    dodo.asked = []
-
-    def change(request):
-        dodo.asked.append(json.loads(request.content))
-        return "{}"
-
-    dodo.web.add(f"{DODO}/subscriptions/sub_1/change-plan", change)
-    dodo.web.add(f"{DODO}/payments", json={"items": []})
-    summary = {"total_amount": 8950, "currency": "USD"}
-    dodo.web.add(f"{DODO}/subscriptions/sub_1/change-plan/preview", json={"immediate_charge": {"summary": summary}})
-
-
-def test_pro_can_be_bought_at_once_and_gives_more(api, path, plan, dodo, settings):
-    assert plan()["on_sale"] == ["starter", "pro"]
-    assert api("POST", f"{path}/checkout", {"plan": "pro"})[0] == 200
-    assert dodo.sent[0]["product_cart"][0]["product_id"] == "pdt_pro"
-    dodo.pay(product_id="pdt_pro")
-    page = plan()
-    assert (page["paid"], page["plan"]) == (True, "pro")
-    assert api("GET", "/usage")[1]["limit"] == settings.PRO_CREDITS_PER_MONTH
-
-
-def test_moving_up_says_what_it_costs_and_counts_once_dodo_says_so(api, plan, dodo, starter):
-    assert api("POST", "/plan/cost", {"plan": "pro"}) == (200, {"cents": 8950, "currency": "USD"})
-    assert not dodo.asked
-    # The card isn't charged yet, so nothing changes.
-    assert api("POST", "/plan/change", {"plan": "pro"})[1]["plan"] == "starter"
-    (asked,) = dodo.asked
-    assert (asked["product_id"], asked["effective_at"]) == ("pdt_pro", "immediately")
-    assert asked["on_payment_failure"] == "prevent_change"
-    dodo.subscription(product_id="pdt_pro")
-    assert plan()["plan"] == "pro"
-    assert api("POST", "/plan/change", {"plan": "pro"})[0] == 400 and len(dodo.asked) == 1
-
-
-def test_a_slow_bank_is_waited_for_and_never_charged_twice(api, plan, dodo, starter, user):
-    def payment(status):
-        began = timezone.now().isoformat()
-        dodo.web.add(f"{DODO}/payments", json={"items": [{"created_at": began, "status": status}]})
-
-    payment("processing")
-    api("POST", "/plan/change", {"plan": "pro"})
-    page = plan()
-    assert (page["plan"], page["moving_up"]) == ("starter", True)
-    assert api("POST", "/plan/change", {"plan": "pro"})[0] == 400 and len(dodo.asked) == 1
-    # It fails: they stay where they were, and may try again.
-    payment("failed")
-    assert plan()["moving_up"] is False
-    payment("processing")
-    api("POST", "/plan/change", {"plan": "pro"})
-    # Days later, with nobody on the page.
-    dodo.subscription(product_id="pdt_pro")
-    check_payments()
-    user.refresh_from_db()
-    assert user.is_pro and plan()["moving_up"] is False
-
-
-def test_moving_down_waits_for_the_next_payment_and_can_be_taken_back(api, plan, dodo, starter):
-    dodo.subscription(product_id="pdt_pro")
-    plan()
-    api("POST", "/plan/change", {"plan": "starter"})
-    asked = dodo.asked[0]
-    assert (asked["effective_at"], asked["proration_billing_mode"]) == ("next_billing_date", "full_immediately")
-    dodo.subscription(product_id="pdt_pro", scheduled_change={"product_id": "pdt_1"})
-    page = plan()
-    assert (page["plan"], page["next_plan"]) == ("pro", "starter")
-    dodo.web.add(f"{DODO}/subscriptions/sub_1/change-plan/scheduled", "", status=204)
-    assert api("POST", "/plan/change", {"plan": "pro"})[0] == 200
-    assert dodo.web.called("change-plan/scheduled") and len(dodo.asked) == 1
-
-
-def test_only_a_running_plan_can_change(api, plan, dodo, starter, stranger):
-    assert stranger("POST", "/plan/change", {"plan": "pro"})[0] == 400
-    dodo.subscription(cancel_at_next_billing_date=True)
-    assert api("POST", "/plan/change", {"plan": "pro"})[0] == 400
-    dodo.subscription(status="on_hold")
-    assert api("POST", "/plan/change", {"plan": "pro"})[0] == 400
-    assert not dodo.asked

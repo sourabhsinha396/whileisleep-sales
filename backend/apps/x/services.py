@@ -103,7 +103,7 @@ def spend(workspace: Workspace, kind: str) -> None:
     for name, most, says in (
         (
             f"x-cents:{workspace.owner_id}:{today}",
-            usage.a_day(workspace.owner, CENTS_PER_DAY),
+            CENTS_PER_DAY,
             "That's enough looking for today. Try again tomorrow.",
         ),
         (f"x-cents:{today}", settings.X_CENTS_PER_DAY, "X isn't available right now. Try again tomorrow."),

@@ -8,11 +8,7 @@ import { BillingTab } from "./BillingTab";
 
 const plan: Plan = {
   paid: true,
-  plan: "starter",
-  next_plan: "",
-  moving_up: false,
   available: true,
-  on_sale: ["starter", "pro"],
   status: "active",
   next_billing_at: null,
   cancels: false,
@@ -72,9 +68,7 @@ test("the free plan sees what is left and how to get more", async () => {
   });
   show(<BillingTab workspaceKey="k1" plan={{ ...plan, status: "" }} />);
   expect(await screen.findByText(/4 left, for 2 credits/)).toBeVisible();
-  expect(
-    screen.getByRole("link", { name: "See the paid plans" }),
-  ).toBeVisible();
+  expect(screen.getByRole("link", { name: "See the paid plan" })).toBeVisible();
   expect(screen.queryByText("What they went on")).not.toBeInTheDocument();
   expect(screen.queryByText("Invoices")).not.toBeInTheDocument();
 });

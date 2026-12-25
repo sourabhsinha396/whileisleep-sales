@@ -48,7 +48,7 @@ class Workspace(models.Model):
     # How their Reddit replies are written, by us and by their agent.
     reply_length = models.CharField(max_length=10, choices=ReplyLength, default=ReplyLength.SHORT)
     reply_instructions = models.TextField(blank=True)
-    # Pages they took out of the menu because they don't use them: youtube, reddit, x or shorts.
+    # Pages they took out of the menu because they don't use them: youtube, reddit or x.
     hidden_pages = models.JSONField(default=list, blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)

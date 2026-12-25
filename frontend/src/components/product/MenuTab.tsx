@@ -1,6 +1,6 @@
 "use client";
 
-import { Clapperboard, MessagesSquare, SquarePlay } from "lucide-react";
+import { MessagesSquare, SquarePlay } from "lucide-react";
 
 import { XMark } from "@/components/x/XMark";
 import type { HiddenPage, Workspace } from "@/lib/api";
@@ -12,7 +12,6 @@ export const PAGES = [
   { page: "youtube", label: "YouTube", icon: SquarePlay },
   { page: "reddit", label: "Reddit", icon: MessagesSquare },
   { page: "x", label: "X", icon: XMark },
-  { page: "shorts", label: "3D Shorts", icon: Clapperboard },
 ] as const;
 
 export function MenuTab({ workspace }: { workspace: Workspace }) {

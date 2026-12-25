@@ -95,7 +95,7 @@ class WorkspaceIn(Schema):
     never_say: str = Field(None, max_length=500)
     reply_length: ReplyLength = None
     reply_instructions: str = Field(None, max_length=1000)
-    hidden_pages: list[Literal["youtube", "reddit", "x", "shorts"]] = Field(None, max_length=4)
+    hidden_pages: list[Literal["youtube", "reddit", "x"]] = Field(None, max_length=3)
 
 
 class StepOut(Schema):

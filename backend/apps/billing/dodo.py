@@ -70,44 +70,6 @@ def subscription(subscription_id: str) -> dict:
     return call("GET", f"/subscriptions/{subscription_id}")
 
 
-def change(product_id: str, now: bool) -> dict:
-    """An upgrade starts now: a new month, less what is left of the old one, on the card they paid with. If that fails,
-    they stay where they are. A downgrade waits for the next payment, so nothing is charged or given back."""
-    return {
-        "product_id": product_id,
-        "quantity": 1,
-        # The only mode Dodo takes for a change that waits.
-        "proration_billing_mode": "prorated_immediately" if now else "full_immediately",
-        "effective_at": "immediately" if now else "next_billing_date",
-        "on_payment_failure": "prevent_change",
-    }
-
-
-def change_plan(subscription_id: str, product_id: str, now: bool) -> None:
-    call("POST", f"/subscriptions/{subscription_id}/change-plan", json=change(product_id, now))
-
-
-def change_cost(subscription_id: str, product_id: str) -> tuple[int, str]:
-    """What an upgrade would take from their card today, in cents and with tax, and the currency."""
-    data = call("POST", f"/subscriptions/{subscription_id}/change-plan/preview", json=change(product_id, True))
-    summary = (data.get("immediate_charge") or {}).get("summary") or {}
-    if type(summary.get("total_amount")) is not int or not summary.get("currency"):
-        raise DodoError("POST change-plan/preview: no amount")
-    return summary["total_amount"], summary["currency"]
-
-
-def last_payment(subscription_id: str) -> tuple[str, str]:
-    """When their newest payment began, and how it stands."""
-    items = call("GET", "/payments", params={"subscription_id": subscription_id}).get("items") or []
-    newest = max(items, key=lambda p: p.get("created_at") or "", default={})
-    return newest.get("created_at") or "", newest.get("status") or ""
-
-
-def keep_plan(subscription_id: str) -> None:
-    """Takes back a downgrade that hasn't happened yet."""
-    call("DELETE", f"/subscriptions/{subscription_id}/change-plan/scheduled")
-
-
 def portal_link(customer_id: str, return_url: str) -> str:
     """Where the customer changes their card, reads invoices and cancels. It works for a short time."""
     data = call("POST", f"/customers/{customer_id}/customer-portal/session", params={"return_url": return_url})

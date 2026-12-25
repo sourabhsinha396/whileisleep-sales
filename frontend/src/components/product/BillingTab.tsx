@@ -139,7 +139,7 @@ function Balance({
               href={`/w/${workspaceKey}/settings?tab=plan`}
               className="btn btn-primary"
             >
-              See the paid plans
+              See the paid plan
             </Link>
           </>
         )}

@@ -79,18 +79,9 @@ def test_no_way_of_using_it_costs_more_than_we_allow(settings):
     }
     # Leaves room for AI, at about $0.15.
     assert settings.CREDITS_PER_MONTH * max(each.values()) < 19 * 0.4 - 0.15
-    assert settings.PRO_CREDITS_PER_MONTH * max(each.values()) <= 50
     # What we promise at most, with one address in three found and 10 people for each search.
     email = price["email"] + 0.3 * price["people"]
-    assert 250 * email < settings.CREDITS_PER_MONTH and 1500 * email < settings.PRO_CREDITS_PER_MONTH
-
-
-def test_pro_may_do_more_in_a_day(user, settings):
-    user.paid, user.plan = False, "pro"
-    # Only while they pay.
-    assert usage.a_day(user, 50) == 50 and usage.limit(user) < 10
-    user.paid = True
-    assert usage.a_day(user, 50) == 150 and usage.limit(user) == settings.PRO_CREDITS_PER_MONTH
+    assert 250 * email < settings.CREDITS_PER_MONTH
 
 
 def test_the_last_ones_are_given_once_and_a_new_month_starts_over(user, settings, monkeypatch):

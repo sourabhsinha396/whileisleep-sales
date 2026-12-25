@@ -1,6 +1,7 @@
 import pytest
 
 from apps.outreach import finder
+from apps.outreach.models import GuessTally
 
 HOME = """<title>Shop</title><meta name="description" content="Sells tea &amp; cups">
 <a href="/about">About</a><a href="https://x.com/shop/about">X</a><p>Built by Jane Doe in Pune.</p>
@@ -8,7 +9,7 @@ HOME = """<title>Shop</title><meta name="description" content="Sells tea &amp; c
 
 
 @pytest.fixture
-def site(fake_web):
+def site(fake_web, db):
     fake_web.add("https://shop.test/", HOME)
     fake_web.mail()
     return fake_web
@@ -33,6 +34,8 @@ def test_reoon_confirms_the_second_guess(site):
     site.reoon("invalid", "valid")
     found = finder.find("shop.test", "key")
     assert (found.email, found.status) == ("jane.doe@shop.test", "checked")
+    tally = GuessTally.objects.get()
+    assert (tally.lookups, tally.checks, tally.confirmed) == (1, 2, 1)
 
 
 def test_a_domain_that_accepts_anything_stops_the_checks(site):
@@ -40,6 +43,8 @@ def test_a_domain_that_accepts_anything_stops_the_checks(site):
     found = finder.find("shop.test", "key")
     assert found.email == "hello@shop.test"
     assert "won't confirm" in found.note
+    tally = GuessTally.objects.get()
+    assert (tally.lookups, tally.checks, tally.confirmed) == (1, 1, 0)
 
 
 def test_only_the_free_daily_checks_are_used(site):

@@ -205,7 +205,7 @@ def get_credits(connection: Connection, data: Nothing):
 def get_product(connection: Connection, data: InWorkspace):
     """Reads what the product does, who buys it, the facts and writing rules drafts must keep to, and what the person
     did with earlier drafts. Read it before writing anything. Leave alone what is in "pages_they_hid" (youtube,
-    reddit, x or shorts), unless they ask for it."""
+    reddit or x), unless they ask for it."""
     w = open_workspace(connection, data.workspace)
     return {
         "name": w.name,
@@ -431,7 +431,7 @@ def find_people_at(connection: Connection, data: PeopleAtIn):
     """Who works at companies you chose: up to 5 people each, right away, with their role, their LinkedIn
     page, headline and bio, and how many people work there. Choose by those who to write to, and add them with
     save_people, which keeps these details. Nobody is saved by this. Takes 1 of the person's credits for up to 5
-    companies where we know someone. Part of the paid plans."""
+    companies where we know someone. Part of the paid plan."""
     workspace = open_workspace(connection, data.workspace)
     titles = [title.strip()[:80] for title in data.titles if title.strip()]
     if not titles:

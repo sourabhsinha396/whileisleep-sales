@@ -64,22 +64,8 @@
   }
 }
 
-/* The shapes of the 3D videos, floating. */
-.float {
-  animation: float 5s ease-in-out infinite alternate;
-}
-@keyframes float {
-  from {
-    transform: translateY(5px);
-  }
-  to {
-    transform: translateY(-7px);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .land-in,
-  .float {
+  .land-in {
     animation: none;
   }
 }

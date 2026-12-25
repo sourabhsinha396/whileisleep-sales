@@ -41,14 +41,7 @@ def price(what: str) -> int:
 
 def limit(user: User) -> int:
     """The free plan gets a few emails, once."""
-    if user.is_pro:
-        return settings.PRO_CREDITS_PER_MONTH
     return settings.CREDITS_PER_MONTH if user.paid else settings.FREE_EMAILS * price("email")
-
-
-def a_day(user: User, most: int) -> int:
-    """How much of something this account may do in a day."""
-    return most * settings.PRO_TIMES_A_DAY if user.is_pro else most
 
 
 def used(user: User) -> int:
@@ -124,7 +117,7 @@ def too_few(user: User, amount: int) -> str:
     """Why they can't do something that takes this many."""
     if not user.paid:
         return (
-            f"You've used your {settings.FREE_EMAILS} free emails. The paid plans start at "
+            f"You've used your {settings.FREE_EMAILS} free emails. The paid plan has "
             f"{settings.CREDITS_PER_MONTH} credits a month. You can upgrade in Settings."
         )
     following = f"{next_month():%B} 1"

@@ -3,9 +3,9 @@ import type { Metadata } from "next";
 import { Home } from "@/components/landing/Home";
 
 export const metadata: Metadata = {
-  title: "whileisleep sales: your agent finds leads, you press send",
+  title: "whileisleep sales: find customers with the AI you already pay for",
   description:
-    "Claude or ChatGPT finds companies that need what you sell and drafts the email. You read it and press send.",
+    "Your Claude or ChatGPT picks the companies and writes the emails. We tell it who works there and find their work email. No API key, no AI bill. You press send.",
 };
 
 export default function Page() {

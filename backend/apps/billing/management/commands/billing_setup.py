@@ -3,18 +3,14 @@ from django.core.management.base import BaseCommand, CommandError
 
 from apps.billing import dodo
 
-# Marks our products in a Dodo account that may sell others. The first was made before there were two.
+# Marks our product in a Dodo account that may sell others.
 PLANS = {
     "DODO_PRODUCT_ID": ({"app": "whileisleep-sales"}, "whileisleep sales", "PLAN_PRICE_CENTS", "CREDITS_PER_MONTH", ""),
-    "DODO_PRO_PRODUCT_ID": (
-        {"app": "whileisleep-sales-pro"}, "whileisleep sales Pro", "PRO_PRICE_CENTS", "PRO_CREDITS_PER_MONTH",
-        " And a 3D video for every day, planned with you.",
-    ),
-}  # fmt: skip
+}
 
 
 class Command(BaseCommand):
-    help = "Finds the paid plans in the Dodo account and prints the lines for .env. --create makes missing ones."
+    help = "Finds the paid plan in the Dodo account and prints the line for .env. --create makes it when missing."
 
     def add_arguments(self, parser):
         parser.add_argument("--create", action="store_true")

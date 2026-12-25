@@ -1,8 +1,6 @@
 from django.conf import settings
 from django.db import models
 
-from apps.accounts.models import User
-
 
 class Checkout(models.Model):
     """A payment page we opened for someone. It's how we find their payment, wherever they went after paying."""
@@ -35,11 +33,6 @@ class Subscription(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="subscriptions")
     provider_id = models.CharField(max_length=100, unique=True)
     customer_id = models.CharField(max_length=100)
-    plan = models.CharField(max_length=10, choices=User.Plan, default=User.Plan.STARTER)
-    # The plan it changes to at the next payment. Empty when it stays.
-    next_plan = models.CharField(max_length=10, choices=User.Plan, blank=True)
-    # When they asked to move up, until that payment went through or failed. Indian banks take a day or two.
-    moving_up_at = models.DateTimeField(null=True, blank=True)
     status = models.CharField(max_length=20, choices=Status)
     # When it renews, or ends if they cancelled.
     next_billing_at = models.DateTimeField()

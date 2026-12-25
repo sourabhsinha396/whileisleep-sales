@@ -26,6 +26,10 @@ const SERVICES = [
     "finds people at companies that may need a customer's product, and their work email address.",
   ],
   ["Reoon", "checks whether a work email address exists."],
+  [
+    "Cal.com",
+    "shows the calendar on the demo page. They get what you type there to book a call.",
+  ],
   ["YouTube API Services", "finds the videos and channels we show you."],
   ["X", "finds the posts we show you."],
   [
@@ -206,9 +210,7 @@ export default function PrivacyPage() {
                 applies too. We send YouTube the topics and channels you look
                 up. We never ask for access to your YouTube account. What
                 YouTube tells us about videos is read again or deleted within 30
-                days. The examples on the 3D Shorts page are played by YouTube
-                and Instagram, which see your IP address when you open that
-                page.
+                days.
               </p>
             </>
           ),

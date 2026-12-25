@@ -20,7 +20,6 @@ import {
   type Me,
   type Outreach,
   type Plan,
-  type PlanName,
   type Reddit,
   type Report,
   type Scheduled,
@@ -67,7 +66,7 @@ export const usePlan = (every: number | false = false) =>
       const plan = await call<Plan>("POST", "/plan/refresh");
       const me = client.getQueryData<Me>(["me"]);
       // It changed: so does the sidebar, and all that said "part of the paid plan".
-      if (me && (me.paid !== plan.paid || me.plan !== plan.plan))
+      if (me && me.paid !== plan.paid)
         client.invalidateQueries({
           predicate: ({ queryKey }) => queryKey[0] !== "plan",
         });
@@ -88,8 +87,7 @@ export const useReport = () =>
 /** Opens a page of the payment service, whose address the server gives. */
 export const useGoTo = (path: string) =>
   useMutation({
-    mutationFn: (body: { plan: PlanName } | undefined) =>
-      call<{ url: string }>("POST", path, body),
+    mutationFn: () => call<{ url: string }>("POST", path),
     onSuccess: ({ url }) => window.location.assign(url),
   });
 
