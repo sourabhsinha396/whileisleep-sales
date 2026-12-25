@@ -31,7 +31,7 @@ token.
 | | |
 |---|---|
 | Choosing companies and writing emails | your own agent, on the plan you already pay for |
-| Who works there, and their work email | this app |
+| Who works there, and their work email | your agent, when it's on a public page. This app looks for the others |
 | Who you already wrote to, and who said no | this app, so nobody is written to twice |
 | Sending | you, one draft at a time. On a paid plan, from your own Gmail on a schedule you approve |
 
@@ -100,20 +100,6 @@ add their own keys, in Settings under Keys. What runs on someone's own key takes
 
 Production also needs `SECRET_KEY`, `ALLOWED_HOSTS`, `ENCRYPTION_KEYS` and `REDIS_URL`, and refuses to start without
 them. `ENCRYPTION_KEYS` protects stored keys and mail permissions: see `backend/config/encryption.py`.
-
-## Payments
-
-The paid plan is sold through Dodo Payments. Put `DODO_API_KEY` in `backend/.env` and run
-`manage.py billing_setup --create`, which makes the product and prints the `DODO_PRODUCT_ID` to add. That is Dodo's test mode. For real payments, set
-`DODO_BASE_URL=https://live.dodopayments.com` with a live key, and run it again.
-
-Without a key nothing is on sale, and an account can be set to paid in the admin, at http://localhost:8014/admin.
-
-## The legal pages
-
-The privacy, terms and refund pages say who runs the site. A production build of the frontend needs `COMPANY_NAME` and
-`COMPANY_EMAIL`, see `frontend/.env.example`. The pages were not written by a lawyer. If you run this for others, have
-one read them.
 
 ## Test it
 
