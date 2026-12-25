@@ -1,7 +1,7 @@
 // pm2 config for the production frontend. On the server:
 //   cd frontend && pnpm install && pnpm build
 //   pm2 start ecosystem.config.cjs && pm2 save
-// After deploying a new build: pm2 restart whileisleep-frontend
+// After deploying a new build: pm2 restart whileisleep-sales-frontend
 //
 // Runs Next's own binary, not `pnpm start`, so pm2 watches the real server:
 // its memory and restarts would otherwise be pnpm's.
@@ -10,7 +10,7 @@
 module.exports = {
   apps: [
     {
-      name: "whileisleep-frontend",
+      name: "whileisleep-sales-frontend",
       cwd: __dirname,
       script: "node_modules/next/dist/bin/next",
       // The script has no extension for pm2 to guess from.
