@@ -180,3 +180,20 @@ SUBREDDIT_READS_PER_DAY = 100
 X_BEARER_TOKEN = os.environ.get("X_BEARER_TOKEN", "").strip()
 X_CENTS_PER_DAY = 300
 WELCOMES_PER_DAY = 20
+
+# Goes to `docker compose logs`. Django by itself only mails a crash to the admins in production, and we have none set.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {"line": {"format": "{asctime} {levelname} {name}: {message}", "style": "{"}},
+    "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "line"}},
+    "root": {"handlers": ["console"], "level": "WARNING"},
+    "loggers": {
+        "django": {"handlers": ["console"], "level": "INFO", "propagate": False},
+        # Crashes, but not every page a bot asks for that doesn't exist.
+        "django.request": {"level": "ERROR"},
+        # On INFO they write down whole addresses, and Reoon's has the key in it.
+        "httpx": {"level": "WARNING"},
+        "httpcore": {"level": "WARNING"},
+    },
+}
