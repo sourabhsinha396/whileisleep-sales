@@ -59,6 +59,8 @@ export const workspace = (changes: Partial<Workspace> = {}): Workspace => ({
   competitors: "",
   audiences_confirmed: false,
   sender_name: "",
+  sender_email: "",
+  mail_app: "device",
   postal_address: "",
   tone: "",
   never_say: "",

@@ -8,7 +8,7 @@ from ninja import ModelSchema, Router, Schema
 from ninja.errors import HttpError
 from pydantic import Field, model_validator
 
-from .models import Audience, Fact, ReplyLength, Workspace
+from .models import Audience, Fact, MailApp, ReplyLength, Workspace
 from .reading import words
 from .services import create_workspace
 from .steps import steps, tick
@@ -77,7 +77,7 @@ class WorkspaceOut(ModelSchema):
         model = Workspace
         fields = [
             "key", "name", "website", "reading", "about", "where", "competitors", "audiences_confirmed",
-            "sender_name", "postal_address", "tone", "never_say", "reply_length",
+            "sender_name", "sender_email", "mail_app", "postal_address", "tone", "never_say", "reply_length",
             "reply_instructions", "agent_instructions", "hidden_pages",
         ]  # fmt: skip
 
@@ -91,6 +91,8 @@ class WorkspaceIn(Schema):
     competitors: str = Field(None, max_length=300)
     audiences_confirmed: bool = None
     sender_name: str = Field(None, max_length=120)
+    sender_email: str = Field(None, max_length=254, pattern=r"^([^@\s]+@[^@\s]+\.[^@\s]+)?$")
+    mail_app: MailApp = None
     postal_address: str = Field(None, max_length=300)
     tone: str = Field(None, max_length=300)
     never_say: str = Field(None, max_length=500)

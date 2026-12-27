@@ -14,6 +14,13 @@ class ReplyLength(models.TextChoices):
     DETAILED = "detailed"
 
 
+class MailApp(models.TextChoices):
+    """What "Open in email" opens."""
+
+    DEVICE = "device"
+    GMAIL = "gmail"
+
+
 class Workspace(models.Model):
     """One product being promoted. Everything here is private to its owner."""
 
@@ -41,6 +48,9 @@ class Workspace(models.Model):
     steps_ticked = models.JSONField(default=list, blank=True)
 
     sender_name = models.CharField(max_length=120, blank=True)
+    # Where they write from by hand. A mail link can't carry it, a Gmail link can.
+    sender_email = models.CharField(max_length=254, blank=True)
+    mail_app = models.CharField(max_length=10, choices=MailApp, default=MailApp.DEVICE)
     # Commercial email must carry one in the US and elsewhere.
     postal_address = models.CharField(max_length=300, blank=True)
     tone = models.CharField(max_length=300, blank=True)

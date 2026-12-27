@@ -119,6 +119,38 @@ export function ProductPage({ workspaceKey }: { workspaceKey: string }) {
               maxLength={120}
             />
             <Field
+              label="Email address you send from"
+              name="sender_email"
+              type="email"
+              defaultValue={workspace.sender_email}
+              maxLength={254}
+              placeholder="you@company.com"
+            />
+            <fieldset>
+              <legend className="mb-1.5 text-sm font-medium">
+                Open emails in
+              </legend>
+              <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+                {(
+                  [
+                    ["device", "Your mail app"],
+                    ["gmail", "Gmail, in a new tab"],
+                  ] as const
+                ).map(([value, label]) => (
+                  <label key={value} className="flex items-center gap-2">
+                    <input
+                      type="radio"
+                      name="mail_app"
+                      value={value}
+                      defaultChecked={workspace.mail_app === value}
+                      className="size-4 accent-primary"
+                    />
+                    {label}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <Field
               label="Postal address, shown under every email"
               name="postal_address"
               defaultValue={workspace.postal_address}

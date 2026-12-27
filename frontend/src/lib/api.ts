@@ -91,6 +91,8 @@ export interface ApiKey {
   daily_limit: number;
   used_today: number;
 }
+/** What "Open in email" opens: the mail app on their device, or Gmail in a new tab. */
+export type MailApp = "device" | "gmail";
 export type HiddenPage = "youtube" | "reddit" | "x";
 export interface WorkspaceFields {
   name: string;
@@ -99,6 +101,9 @@ export interface WorkspaceFields {
   competitors: string;
   audiences_confirmed: boolean;
   sender_name: string;
+  /** The address they write from by hand. */
+  sender_email: string;
+  mail_app: MailApp;
   postal_address: string;
   tone: string;
   never_say: string;

@@ -35,6 +35,27 @@ export function mailto(
   return `mailto:${encodeURIComponent(item.email).replaceAll("%40", "@")}?${query}`;
 }
 
+/** Opens a filled-in Gmail tab, in the account with this address if they're signed in to it. */
+export function gmailLink(
+  item: Pick<Item, "email">,
+  subject: string,
+  body: string,
+  from: string,
+) {
+  const fields = Object.entries({
+    authuser: from,
+    view: "cm",
+    fs: "1",
+    to: item.email,
+    su: subject,
+    body,
+  });
+  return `https://mail.google.com/mail/?${fields
+    .filter(([, value]) => value)
+    .map(([name, value]) => `${name}=${encodeURIComponent(value)}`)
+    .join("&")}`;
+}
+
 /** A day, such as 4 Jan. */
 export const dayOf = (at: string) =>
   new Date(at).toLocaleDateString(undefined, {

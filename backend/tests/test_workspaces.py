@@ -93,6 +93,16 @@ def test_changing_one_field_leaves_the_rest(api, key):
         assert api("PATCH", f"/workspaces/{key}", bad)[0] == 422
 
 
+def test_each_product_has_its_own_address_to_write_from(api, key):
+    _, page = api("GET", f"/workspaces/{key}")
+    assert (page["sender_email"], page["mail_app"]) == ("", "device")
+    _, page = api("PATCH", f"/workspaces/{key}", {"sender_email": "team@shop.test", "mail_app": "gmail"})
+    assert (page["sender_email"], page["mail_app"]) == ("team@shop.test", "gmail")
+    assert api("PATCH", f"/workspaces/{key}", {"sender_email": ""})[1]["sender_email"] == ""
+    for bad in ({"sender_email": "team"}, {"sender_email": "a@b.co c@d.co"}, {"mail_app": "outlook"}):
+        assert api("PATCH", f"/workspaces/{key}", bad)[0] == 422
+
+
 def test_editing_a_fact_makes_it_yours(api, key, workspace):
     fact = workspace.facts.create(kind="pricing", text="$49", origin="website")
     _, saved = api("PUT", f"/workspaces/{key}/facts/{fact.id}", {"kind": "pricing", "text": "$59"})

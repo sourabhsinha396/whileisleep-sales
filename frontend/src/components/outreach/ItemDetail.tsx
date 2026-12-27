@@ -24,6 +24,7 @@ import { Reply } from "@/components/outreach/Reply";
 import {
   dayOf,
   EMAIL_NOTE,
+  gmailLink,
   mailto,
   REASONS,
   titleOf,
@@ -53,6 +54,7 @@ import {
   useOutreach,
   useSchedule,
   useSending,
+  useWorkspace,
 } from "@/lib/query";
 
 interface Props {
@@ -278,6 +280,9 @@ function Compose({
     send,
   } = useSender(workspaceKey, onDone);
   const full = withFooter(draft.body, footer);
+  const { data: workspace } = useWorkspace(workspaceKey);
+  const from = workspace?.sender_email ?? "";
+  const gmail = workspace?.mail_app === "gmail";
   const ready = Boolean(draft.subject.trim() && draft.body.trim());
   useShortcuts(
     {
@@ -387,12 +392,17 @@ function Compose({
         ) : null}
         {ready ? (
           <a
-            href={mailto(item, draft.subject, full)}
+            href={
+              gmail
+                ? gmailLink(item, draft.subject, full, from)
+                : mailto(item, draft.subject, full)
+            }
+            {...(gmail ? { target: "_blank", rel: "noreferrer" } : {})}
             onClick={() => setOpened(true)}
             className={`btn ${mailbox ? "btn-quiet" : opened ? "btn-plain" : "btn-primary"}`}
           >
             <Mail aria-hidden="true" />
-            Open in email
+            {gmail ? "Open in Gmail" : "Open in email"}
           </a>
         ) : null}
         <button
@@ -427,6 +437,11 @@ function Compose({
           <Skip disabled={pending} onPick={(r) => finish("skip", r)} />
         </span>
       </div>
+      {from && !gmail && !mailbox ? (
+        <p className="text-[13px] text-muted-foreground">
+          Send it from {from}.
+        </p>
+      ) : null}
       <SenderNote workspaceKey={workspaceKey} />
     </>
   );

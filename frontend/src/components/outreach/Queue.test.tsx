@@ -2,7 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test } from "vitest";
 
-import { fakeApi, item, show } from "../../../tests/data";
+import { fakeApi, item, show, workspace } from "../../../tests/data";
 import { Queue } from "./Queue";
 
 const DRAFT = "PUT /workspaces/k1/outreach/1/draft";
@@ -115,6 +115,33 @@ test("skipping keeps the reason and can be undone", async () => {
       ],
     ),
   );
+});
+
+test("Gmail opens in the product's own account", async () => {
+  fakeApi({
+    "GET /workspaces/k1": workspace({
+      sender_email: "team@us.com",
+      mail_app: "gmail",
+    }),
+  });
+  queue();
+  const link = await screen.findByRole("link", { name: "Open in Gmail" });
+  const url = new URL(link.getAttribute("href") ?? "");
+  expect(url.host).toBe("mail.google.com");
+  expect(url.searchParams.get("authuser")).toBe("team@us.com");
+  expect(url.searchParams.get("body")).toBe("Hi Anna\n\n1 Road, Pune");
+  expect(link).toHaveAttribute("target", "_blank");
+});
+
+test("a mail app can't be told the account, so we say which", async () => {
+  fakeApi({
+    "GET /workspaces/k1": workspace({ sender_email: "team@us.com" }),
+  });
+  queue();
+  expect(await screen.findByText("Send it from team@us.com.")).toBeVisible();
+  expect(
+    screen.getByRole("link", { name: "Open in email" }).getAttribute("href"),
+  ).toMatch(/^mailto:/);
 });
 
 test("a hidden address can't be written to", () => {

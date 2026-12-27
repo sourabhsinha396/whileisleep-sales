@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { mailto, titleOf, withFooter } from "./text";
+import { gmailLink, mailto, titleOf, withFooter } from "./text";
 
 test("the mail link keeps line breaks and special characters", () => {
   const link = mailto(
@@ -16,6 +16,28 @@ test("the mail link keeps line breaks and special characters", () => {
 test("an address can't add its own fields to the mail link", () => {
   expect(mailto({ email: "a@b.co?bcc=x@y.co" }, "s", "b")).not.toContain(
     "?bcc",
+  );
+});
+
+test("the Gmail link names the account and keeps the text", () => {
+  const link = new URL(
+    gmailLink(
+      { email: "a+b@shop.com" },
+      "Tea & cups?",
+      "Hi,\n\n50% off",
+      "team@us.com",
+    ),
+  );
+  expect(Object.fromEntries(link.searchParams)).toEqual({
+    authuser: "team@us.com",
+    view: "cm",
+    fs: "1",
+    to: "a+b@shop.com",
+    su: "Tea & cups?",
+    body: "Hi,\n\n50% off",
+  });
+  expect(gmailLink({ email: "a@b.co" }, "s", "b", "")).not.toContain(
+    "authuser",
   );
 });
 
