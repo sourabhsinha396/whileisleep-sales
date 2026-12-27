@@ -6,6 +6,7 @@ from datetime import datetime
 
 import httpx
 
+from apps.accounts import keys
 from config import web
 
 log = logging.getLogger(__name__)
@@ -32,6 +33,10 @@ class YouTube:
     def get(self, path: str, **params) -> dict:
         """What YouTube says. {} when it doesn't exist, which for a list means it's empty."""
         self.before_call()
+        try:
+            keys.count(self.key)
+        except keys.LimitReached as reached:
+            raise UsedUp(str(reached)) from None
         try:
             with web.client(timeout=20) as http:
                 response = http.get(URL + path, params=params, headers={"X-Goog-Api-Key": self.key})

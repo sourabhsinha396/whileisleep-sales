@@ -1,4 +1,4 @@
-"""The X API, with our own bearer token. X takes $0.005 per post and $0.01 per profile."""
+"""The X API, with our bearer token or someone's own. X takes $0.005 per post and $0.01 per profile."""
 
 import logging
 import re
@@ -7,6 +7,7 @@ from html import unescape
 
 import httpx
 
+from apps.accounts import keys
 from config import web
 
 log = logging.getLogger(__name__)
@@ -32,6 +33,10 @@ class X:
         self.key = key
 
     def get(self, path: str, **params) -> dict:
+        try:
+            keys.count(self.key)
+        except keys.LimitReached as reached:
+            raise UsedUp(str(reached)) from None
         try:
             with web.client(timeout=20) as http:
                 response = http.get(URL + path, params=params, headers={"Authorization": f"Bearer {self.key}"})

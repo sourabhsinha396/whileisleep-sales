@@ -12,6 +12,7 @@ from django.conf import settings
 from django.core.cache import cache
 from django.utils import timezone
 
+from apps.accounts import keys
 from config import web
 
 log = logging.getLogger(__name__)
@@ -56,7 +57,10 @@ def read(name: str, key: str = "") -> tuple[list[dict], Decimal]:
     if not key and cache.incr(day) > settings.SUBREDDIT_READS_PER_DAY:
         raise ReadError("We've read enough of Reddit for today. Try again tomorrow.")
     try:
+        keys.count(key)
         rows, cost = run(name, key)
+    except keys.LimitReached as reached:
+        raise ReadError(str(reached)) from None
     except (httpx.HTTPError, KeyError, TypeError, ValueError) as error:
         log.warning("Reading r/%s failed: %s", name, type(error).__name__)
         refused = key and isinstance(error, httpx.HTTPStatusError) and error.response.status_code in (401, 402, 403)

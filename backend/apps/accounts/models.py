@@ -57,6 +57,8 @@ class ApiKey(models.Model):
     service = models.CharField(max_length=20, choices=Service)
     value = EncryptedTextField()
     ending = models.CharField(max_length=4)
+    # The most requests we make with it in a day. Empty: `keys.REQUESTS_PER_DAY`.
+    daily_limit = models.PositiveIntegerField(null=True, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

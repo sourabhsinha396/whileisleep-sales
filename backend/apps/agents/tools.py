@@ -103,7 +103,8 @@ A good round of emails:
    and their name as they write it. Up to 5 companies take 1 credit. There is one balance of credits a month, for
    emails, Reddit, X and YouTube together, so don't spend it on companies that don't fit. get_credits says what is
    left: call it first, and when too little is left, look for the address on a public page yourself instead. What is
-   in its "takes_nothing" runs on the person's own keys, so use that as much as the work needs.
+   in its "takes_nothing" runs on the person's own keys, so use that as much as the work needs, within
+   "own_keys_requests_left_today".
 6. save_people, each with their name, your reason and a draft. We look for their address. Give one yourself only if you
    saw it on a public page.
    Out of ideas? find_people picks companies for you from the audiences, and find_emails finds the best ones' address.

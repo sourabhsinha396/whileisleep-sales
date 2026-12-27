@@ -5,6 +5,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
+from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from ninja import Router, Schema
 from ninja.errors import HttpError
@@ -169,14 +170,22 @@ def me(request):
     return request.user
 
 
+class LimitIn(Schema):
+    daily_limit: int = Field(ge=1, le=100_000)
+
+
 class KeyIn(Schema):
     value: str = Field(min_length=8, max_length=300)
+    daily_limit: int | None = Field(None, ge=1, le=100_000)
 
 
 class KeyOut(Schema):
     service: str
     # The last 4 characters, and '' when they have none. The key itself never leaves the server.
     ending: str
+    # Requests a day with it. Without a key, what we would start with.
+    daily_limit: int
+    used_today: int
 
 
 # Calls that cost nothing, or next to it, and that only a working key gets through.
@@ -222,8 +231,16 @@ def check_key(service: str, value: str) -> None:
 
 
 def keys_of(user: User) -> list[dict]:
-    have = {key.service: key.ending for key in user.api_keys.all()}
-    return [{"service": service, "ending": have.get(service, "")} for service in ApiKey.Service.values]
+    have = {key.service: key for key in user.api_keys.all()}
+    return [
+        {
+            "service": service,
+            "ending": key.ending if key else "",
+            "daily_limit": keys.limit_of(key) if key else keys.REQUESTS_PER_DAY[service],
+            "used_today": keys.used_today(key) if key else 0,
+        }
+        for service, key in ((service, have.get(service)) for service in ApiKey.Service.values)
+    ]
 
 
 @api.get("/keys", response=list[KeyOut])
@@ -237,7 +254,19 @@ def save_key(request, service: ApiKey.Service, data: KeyIn):
     if any(letter.isspace() for letter in value):
         raise HttpError(400, "A key has no spaces. Paste only the key.")
     check_key(service, value)
-    ApiKey.objects.update_or_create(user=request.user, service=service, defaults={"value": value, "ending": value[-4:]})
+    saved = {"value": value, "ending": value[-4:]}
+    if data.daily_limit:
+        saved["daily_limit"] = data.daily_limit
+    ApiKey.objects.update_or_create(user=request.user, service=service, defaults=saved)
+    keys.forget(request.user)
+    return keys_of(request.user)
+
+
+@api.patch("/keys/{service}", response=list[KeyOut])
+def change_limit(request, service: ApiKey.Service, data: LimitIn):
+    key = get_object_or_404(request.user.api_keys, service=service)
+    key.daily_limit = data.daily_limit
+    key.save(update_fields=["daily_limit", "updated_at"])
     keys.forget(request.user)
     return keys_of(request.user)
 

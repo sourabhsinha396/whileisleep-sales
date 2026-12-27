@@ -7,6 +7,7 @@ import time
 import httpx
 from django.conf import settings
 
+from apps.accounts import keys
 from config import web
 
 log = logging.getLogger(__name__)
@@ -25,6 +26,13 @@ class IcypeasError(Exception):
 
 def available(key: str = "") -> bool:
     return bool(key or settings.ICYPEAS_API_KEY)
+
+
+def count_one(key: str) -> None:
+    try:
+        keys.count(key)
+    except keys.LimitReached as reached:
+        raise IcypeasError(str(reached)) from None
 
 
 def post(path: str, body: dict, key: str = "") -> dict:
@@ -50,12 +58,14 @@ def count(query: dict, key: str = "") -> int:
 
 
 def people(query: dict, size: int, key: str = "") -> list[dict]:
+    count_one(key)
     rows = post("find-people", {"query": query, "pagination": {"size": size}}, key).get("leads")
     return [row for row in rows if isinstance(row, dict)] if isinstance(rows, list) else []
 
 
 def email_of(first: str, last: str, domain: str, looks: int = LOOKS, key: str = "") -> tuple[str, bool]:
     """Their address, and whether it surely exists. ('', False) when it can't be found, which is free."""
+    count_one(key)
     item = (
         post("email-search", {"firstname": first, "lastname": last, "domainOrCompany": domain}, key).get("item") or {}
     )

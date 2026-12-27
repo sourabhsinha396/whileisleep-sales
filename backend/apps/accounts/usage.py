@@ -110,6 +110,10 @@ def for_agent(user: User) -> dict:
         "takes": settings.CREDITS,
         # These run on the person's own keys: we count nothing, so there is no reason to hold back.
         "takes_nothing": theirs,
+        # Except the most requests a day they allow for each key.
+        "own_keys_requests_left_today": {
+            key.service: keys.limit_of(key) - keys.used_today(key) for key in user.api_keys.all()
+        },
     }
 
 

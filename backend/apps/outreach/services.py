@@ -16,7 +16,7 @@ from config.web import domain_of
 from . import finder, linkedin
 from .models import Outcome, Person, QueueItem
 from .rules import block, may_contact, sees_address
-from .tasks import find_address, is_theirs, unidecoded
+from .tasks import find_address
 
 S, A = QueueItem.Status, Outcome.Action
 
@@ -112,7 +112,7 @@ ABOUT_THEM = ("role", "linkedin", "headline", "bio")
 
 def is_someone_else(before: str, now: str) -> bool:
     """Not when a surname was added or a typo in one of the names was fixed."""
-    return not set(unidecoded(before).split()) & set(unidecoded(now).split())
+    return not set(finder.unidecoded(before).split()) & set(finder.unidecoded(now).split())
 
 
 @transaction.atomic
@@ -148,7 +148,11 @@ def correct_person(item: QueueItem, changes: dict, draft: dict, ours: dict | Non
         changes = dict.fromkeys(ABOUT_THEM, "") | (ours or {}) | changes | {"from_icypeas": ours is not None}
         item.linkedin_note = item.linkedin_message = ""
         item.written_linkedin = []
-        if "email" not in changes and finder.is_personal(person.email) and not is_theirs(person.email, changes["name"]):
+        if (
+            "email" not in changes
+            and finder.is_personal(person.email)
+            and not finder.is_theirs(person.email, changes["name"])
+        ):
             changes |= {"email": "", "email_status": "", "source_url": ""}
     for name, value in changes.items():
         setattr(person, name, value)

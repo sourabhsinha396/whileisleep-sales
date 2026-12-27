@@ -420,3 +420,50 @@ def test_on_the_free_plan_a_colleagues_address_isnt_theirs(workspace, fake_web, 
     item = QueueItem.objects.select_related("person").get(pk=item.id)
     assert (item.person.email, item.status) == (email, status)
     assert note in item.note
+
+
+@pytest.fixture
+def look_up(workspace, user, fake_web, settings):
+    """Their agent saves Al Ek, with these addresses on the company's site and these answers from Reoon."""
+
+    def look_up(*published, verdicts=(), own_key=True):
+        settings.REOON_API_KEY = "ours"
+        if own_key:
+            user.api_keys.create(service="reoon", value="theirs")
+        page = "<p>Founded by Jane Doe.</p>" + "".join(f'<a href="mailto:{e}">x</a>' for e in published)
+        fake_web.add("https://order.test/", page)
+        fake_web.mail()
+        fake_web.reoon(*verdicts)
+        item = services.add_person(workspace, "order.test", "", {"name": "Ál Ek"})
+        tasks.find_address(item.id)
+        return QueueItem.objects.select_related("person").get(pk=item.id)
+
+    return look_up
+
+
+def test_with_their_own_reoon_key_the_named_persons_address_is_guessed(look_up, fake_web):
+    # Not Jane's, who the site names, and a colleague's address doesn't stop the search.
+    item = look_up("alan@order.test", "support@order.test", verdicts=("invalid", "safe"))
+    assert (item.person.name, item.person.email, item.person.email_status) == ("Ál Ek", "al.ek@order.test", "checked")
+    assert (item.status, item.note, len(fake_web.called("/verify"))) == ("waiting", "", 2)
+    assert not fake_web.called("jane") and all("key=theirs" in call for call in fake_web.called("/verify"))
+
+
+def test_an_unconfirmed_guess_is_never_saved(look_up):
+    item = look_up("alan@order.test", "support@order.test", verdicts=("catch_all",))
+    assert (item.person.email, item.person.email_status) == ("support@order.test", "published")
+    assert "won't confirm" in item.note
+
+
+def test_nothing_is_guessed_on_the_free_plan_without_a_key(look_up, fake_web):
+    item = look_up("support@order.test", own_key=False)
+    assert item.person.email == "support@order.test" and "This is the company's" in item.note
+    assert not fake_web.called("reoon")
+
+
+def test_on_the_paid_plan_a_confirmed_guess_saves_an_icypeas_search(look_up, ice, user, fake_web):
+    user.paid = True
+    user.save()
+    item = look_up("support@order.test", verdicts=("safe",), own_key=False)
+    assert (item.person.email, item.person.from_icypeas) == ("al@order.test", False)
+    assert not ice.asked and usage.used(user) == usage.price("email")

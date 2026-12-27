@@ -1,17 +1,19 @@
 """Finds a contact address on a company's own website.
 
-Published addresses first. When there's none for a person, the founder's likely ones are checked with Reoon, using only
-the free credits that come back every day.
+Published addresses first. When there's none for the person, or else the founder, their likely ones are checked with
+Reoon. On our key that only uses the free credits that come back every day.
 """
 
 import logging
 import re
+import unicodedata
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from urllib.parse import urljoin, urlparse
 
 import httpx
 
+from apps.accounts import keys
 from config import web
 
 from .models import GuessTally, Person
@@ -53,8 +55,6 @@ class Found:
     note: str = ""
     readable: bool = True
     guesses: list[str] = field(default_factory=list)
-    # Every address at their domain and the page that shows it, for when the one above is somebody else's.
-    published: dict[str, str] = field(default_factory=dict)
 
 
 def meta(html: str) -> tuple[str, str]:
@@ -109,6 +109,16 @@ def is_personal(email: str) -> bool:
     return email.split("@")[0] not in SHARED_INBOXES
 
 
+def unidecoded(text: str) -> str:
+    return unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().lower()
+
+
+def is_theirs(email: str, name: str) -> bool:
+    """Whether an address on a site belongs to this person, and not to somebody else there."""
+    parts = [part for part in re.split(r"[^a-z]+", unidecoded(name)) if len(part) > 2]
+    return any(part in email.split("@")[0] for part in parts)
+
+
 def receives_mail(domain: str) -> bool:
     """An address at a domain without a mail server would bounce, which hurts the sender."""
     try:
@@ -120,7 +130,7 @@ def receives_mail(domain: str) -> bool:
 
 
 def likely_addresses(name: str, domain: str) -> list[str]:
-    parts = re.sub(r"[^a-z ]", "", name.lower()).split()
+    parts = re.sub(r"[^a-z ]", "", unidecoded(name)).split()
     if not parts:
         return []
     return [f"{parts[0]}@{domain}", *([f"{parts[0]}.{parts[-1]}@{domain}"] if len(parts) > 1 else [])]
@@ -131,6 +141,12 @@ class ReoonError(Exception):
 
 
 def reoon(path: str, key: str, **params) -> dict:
+    theirs = isinstance(key, keys.OwnKey)
+    try:
+        if path == "verify":
+            keys.count(key)
+    except keys.LimitReached as reached:
+        raise ReoonError(str(reached)) from None
     try:
         with web.client(timeout=60) as http:
             response = http.get(f"{REOON}/{path}/", params={"key": key, **params})
@@ -138,6 +154,8 @@ def reoon(path: str, key: str, **params) -> dict:
     except (httpx.HTTPError, ValueError) as error:
         raise ReoonError("We couldn't check the address. Try again in a minute.") from error
     if not isinstance(data, dict) or data.get("status") == "error" or response.status_code >= 400:
+        if theirs:
+            raise ReoonError("Reoon refused your key, or it has no credits left. Check it in Settings, under Keys.")
         log.error("Reoon refused our key: %s", response.status_code)
         raise ReoonError("We can't check addresses right now. Try again later.")
     return data
@@ -155,7 +173,8 @@ def check_guesses(found: Found, key: str) -> None:
     checks = 0
     try:
         for guess in found.guesses:
-            if daily_credits(key) <= 0:
+            # On their own key, the limit they chose is what counts.
+            if not isinstance(key, keys.OwnKey) and daily_credits(key) <= 0:
                 found.note = "We've checked enough addresses for today. Try again tomorrow."
                 return
             checks += 1
@@ -173,7 +192,8 @@ def check_guesses(found: Found, key: str) -> None:
         GuessTally.add(checks, found.status == Person.EmailStatus.CHECKED)
 
 
-def find(domain: str, reoon_key: str = "", read: Callable = web.read) -> Found:
+def find(domain: str, reoon_key: str = "", read: Callable = web.read, person: str = "") -> Found:
+    """`person` is the name of who to look for. Without one, whoever the site names."""
     home = read(f"https://{domain}")
     if home is None or not home.ok:
         return Found(readable=False, note="We couldn't open this website.")
@@ -198,6 +218,9 @@ def find(domain: str, reoon_key: str = "", read: Callable = web.read) -> Found:
     found.name = max(names[:3], key=lambda name: len(name.split()), default="")
     # A gmail address on a company's site is often someone else's.
     at_domain = [e for e in emails if e.split("@")[1] == domain or e.split("@")[1].endswith("." + domain)]
+    if person:
+        # A colleague's would have the wrong name in the greeting.
+        at_domain = [e for e in at_domain if not is_personal(e) or is_theirs(e, person)]
     at_domain.sort(key=lambda e: not is_personal(e))
     if not receives_mail(domain):
         found.note = "This domain doesn't receive email."
@@ -205,11 +228,10 @@ def find(domain: str, reoon_key: str = "", read: Callable = web.read) -> Found:
     if at_domain:
         found.email, found.source_url = at_domain[0], emails[at_domain[0]]
         found.status = Person.EmailStatus.PUBLISHED
-        found.published = {e: emails[e] for e in at_domain}
         if is_personal(found.email):
             return found
 
-    found.guesses = likely_addresses(found.name, domain)
+    found.guesses = likely_addresses(person or found.name, domain)
     published = (found.email, found.status)
     if found.guesses and reoon_key:
         try:

@@ -1,5 +1,3 @@
-import re
-import unicodedata
 from dataclasses import replace
 
 from celery import shared_task
@@ -74,16 +72,6 @@ def find_people(workspace_id: int, audience_id: int | None = None):
         leads.ended(workspace, found, note)
 
 
-def is_theirs(email: str, name: str) -> bool:
-    """Whether an address on a site belongs to this person, and not to somebody else there."""
-    parts = [part for part in re.split(r"[^a-z]+", unidecoded(name)) if len(part) > 2]
-    return any(part in email.split("@")[0] for part in parts)
-
-
-def unidecoded(text: str) -> str:
-    return unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().lower()
-
-
 def missing_note(found: finder.Found, name: str, problem: str = "") -> str:
     if found.email:
         return f"We couldn't find {name}'s own address. This is the company's."
@@ -94,20 +82,12 @@ def look_for(person: Person, key: str, on_us: bool, icypeas_key: str = "") -> fi
     """Their website first, because that's free. Then Icypeas, when we know who to look for."""
     searches = on_us and icypeas.available(icypeas_key)
     known = person.name if searches else ""
-    found = finder.find(person.domain, "" if known and person.from_icypeas else key)
+    found = finder.find(person.domain, "" if known and person.from_icypeas else key, person=person.name)
     name = known or (found.name if searches else "")
     if found.email and finder.is_personal(found.email):
-        if not person.name or is_theirs(found.email, person.name):
-            return found
-        # A colleague's, and the greeting would have the wrong name. Theirs may be there too, or else a shared inbox.
-        personal = [e for e in found.published if finder.is_personal(e)]
-        theirs = next((e for e in personal if is_theirs(e, person.name)), "")
-        found.email = theirs or next((e for e in found.published if e not in personal), "")
-        found.source_url = found.published.get(found.email, "")
-        found.status = Person.EmailStatus.PUBLISHED if found.email else ""
-        if theirs:
-            return found
-        found.note = missing_note(found, person.name)
+        return found
+    if person.name:
+        found.note = found.note or missing_note(found, person.name)
     first, _, last = name.partition(" ")
     if not last:
         return found
@@ -137,7 +117,7 @@ def find_address(item_id: int):
         key = keys.own(owner, keys.S.REOON) or (settings.REOON_API_KEY if owner.paid else "")
         found = look_for(person, key, credits, keys.own(owner, keys.S.ICYPEAS))
         note = found.note
-        if not found.email and found.guesses and not credits:
+        if not found.email and found.guesses and not credits and not person.name:
             note = (
                 f"{found.name} is the likely person. On the paid plan, or with your own Icypeas key, we find their "
                 "address."

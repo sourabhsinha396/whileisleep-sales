@@ -87,6 +87,9 @@ export type Service =
 export interface ApiKey {
   service: Service;
   ending: string;
+  /** The most requests we make with it in a day, and how many it made today. */
+  daily_limit: number;
+  used_today: number;
 }
 export type HiddenPage = "youtube" | "reddit" | "x";
 export interface WorkspaceFields {

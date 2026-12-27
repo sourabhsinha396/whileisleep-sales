@@ -35,11 +35,18 @@ def ask_json(instructions: str, data: str, max_tokens: int = 3000, model: str = 
 
 
 def ask_once(instructions: str, data: str, max_tokens: int, model: str, key: str = "") -> dict | None:
+    from apps.accounts import keys
+
     day = f"ai-calls:{timezone.now():%Y-%m-%d}"
     cache.add(day, 0, 60 * 60 * 25)
     # The day's limit guards our money, not theirs.
     if not key and cache.incr(day) > settings.AI_CALLS_PER_DAY:
         log.warning("Today's AI calls are used up")
+        return None
+    try:
+        keys.count(key)
+    except keys.LimitReached as reached:
+        log.info("%s", reached)
         return None
     body = {
         "model": model,

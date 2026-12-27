@@ -65,9 +65,9 @@ export function KeysTab() {
     queryFn: () => call<ApiKey[]>("GET", "/keys"),
   });
   if (!keys) return null;
-  const ending = (service: Service) =>
-    keys.find((key) => key.service === service)?.ending ?? "";
-  const needsAi = !me?.paid && !ending("openrouter");
+  const find = (service: Service) =>
+    keys.find((key) => key.service === service);
+  const needsAi = !me?.paid && !find("openrouter")?.ending;
   return (
     <section className="shadow-card rounded-2xl bg-card">
       <ul className="divide-y">
@@ -75,7 +75,9 @@ export function KeysTab() {
           <KeyRow
             key={row.service}
             {...row}
-            ending={ending(row.service)}
+            ending={find(row.service)?.ending ?? ""}
+            limit={find(row.service)?.daily_limit ?? 20}
+            used={find(row.service)?.used_today ?? 0}
             needsAi={Boolean(row.ai && needsAi)}
           />
         ))}
@@ -90,10 +92,18 @@ function KeyRow({
   runs,
   link,
   ending,
+  limit,
+  used,
   needsAi,
-}: (typeof SERVICES)[number] & { ending: string; needsAi: boolean }) {
+}: (typeof SERVICES)[number] & {
+  ending: string;
+  limit: number;
+  used: number;
+  needsAi: boolean;
+}) {
   const id = useId();
   const [adding, setAdding] = useState(false);
+  const [changing, setChanging] = useState(false);
   const client = useQueryClient();
   // What a key opens is spread over the pages, so everything loads again.
   const saved = (keys: ApiKey[]) => {
@@ -103,14 +113,23 @@ function KeyRow({
     });
   };
   const save = useMutation({
-    mutationFn: (value: string) =>
-      call<ApiKey[]>("PUT", `/keys/${service}`, { value }),
+    mutationFn: (fields: { value: string; daily_limit: number }) =>
+      call<ApiKey[]>("PUT", `/keys/${service}`, fields),
     // Shown under the field.
     onError: () => {},
     onSuccess: (keys) => {
       saved(keys);
       setAdding(false);
       toast.success(`Your ${name} key works and is saved`);
+    },
+  });
+  const change = useMutation({
+    mutationFn: (daily_limit: number) =>
+      call<ApiKey[]>("PATCH", `/keys/${service}`, { daily_limit }),
+    onSuccess: (keys) => {
+      saved(keys);
+      setChanging(false);
+      toast.success("Saved");
     },
   });
   const remove = useMutation({
@@ -131,6 +150,19 @@ function KeyRow({
             ) : null}
           </p>
           <p className="mt-0.5 text-muted-foreground">{runs}</p>
+          {ending && !changing ? (
+            <p className="mt-0.5 text-muted-foreground">
+              {`${used.toLocaleString()} of ${limit.toLocaleString()} requests today · `}
+              <button
+                type="button"
+                onClick={() => setChanging(true)}
+                aria-label={`Change the daily limit of your ${name} key`}
+                className="text-primary hover:underline"
+              >
+                Change limit
+              </button>
+            </p>
+          ) : null}
           {ending && needsAi ? (
             <p className="mt-0.5 text-warning">
               On the free plan this also needs your OpenRouter key.
@@ -169,13 +201,42 @@ function KeyRow({
           </>
         )}
       </div>
+      {changing && ending ? (
+        <form
+          className="flex flex-wrap items-center gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const data = new FormData(event.currentTarget);
+            change.mutate(Number(data.get("limit")));
+          }}
+        >
+          <LimitField limit={limit} />
+          <button
+            type="submit"
+            disabled={change.isPending}
+            className="btn btn-primary"
+          >
+            Save
+          </button>
+          <button
+            type="button"
+            onClick={() => setChanging(false)}
+            className="btn btn-quiet"
+          >
+            Cancel
+          </button>
+        </form>
+      ) : null}
       {adding && !ending ? (
         <form
           className="flex flex-col gap-2"
           onSubmit={(event) => {
             event.preventDefault();
             const data = new FormData(event.currentTarget);
-            save.mutate(String(data.get("value")));
+            save.mutate({
+              value: String(data.get("value")),
+              daily_limit: Number(data.get("limit")),
+            });
           }}
         >
           <div className="flex flex-wrap gap-2">
@@ -210,9 +271,32 @@ function KeyRow({
               Cancel
             </button>
           </div>
+          <LimitField limit={limit} />
           <FormError>{save.error?.message ?? null}</FormError>
         </form>
       ) : null}
     </li>
+  );
+}
+
+/** Keeps an agent from using up what they pay the service for. */
+function LimitField({ limit }: { limit: number }) {
+  const id = useId();
+  return (
+    <div className="flex items-center gap-2 text-sm">
+      <label htmlFor={id} className="text-muted-foreground">
+        Most requests a day
+      </label>
+      <input
+        id={id}
+        name="limit"
+        type="number"
+        min={1}
+        max={100000}
+        required
+        defaultValue={limit}
+        className="h-10 w-28 rounded-lg border border-input bg-background px-3 text-sm outline-none focus:border-primary focus:ring-3 focus:ring-primary/15"
+      />
+    </div>
   );
 }
