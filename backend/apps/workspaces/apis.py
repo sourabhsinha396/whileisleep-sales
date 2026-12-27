@@ -16,6 +16,7 @@ from .steps import steps, tick
 api = Router(tags=["workspaces"])
 MAX_AUDIENCES = 8
 MAX_FACTS = 40
+MAX_INSTRUCTIONS = 2000
 # A reading that takes longer than this was lost with its worker.
 READING_LIMIT = timedelta(minutes=3)
 
@@ -77,7 +78,7 @@ class WorkspaceOut(ModelSchema):
         fields = [
             "key", "name", "website", "reading", "about", "where", "competitors", "audiences_confirmed",
             "sender_name", "postal_address", "tone", "never_say", "reply_length",
-            "reply_instructions", "hidden_pages",
+            "reply_instructions", "agent_instructions", "hidden_pages",
         ]  # fmt: skip
 
 
@@ -95,6 +96,7 @@ class WorkspaceIn(Schema):
     never_say: str = Field(None, max_length=500)
     reply_length: ReplyLength = None
     reply_instructions: str = Field(None, max_length=1000)
+    agent_instructions: str = Field(None, max_length=MAX_INSTRUCTIONS)
     hidden_pages: list[Literal["youtube", "reddit", "x"]] = Field(None, max_length=3)
 
 

@@ -5,9 +5,10 @@ import { expect, test, vi } from "vitest";
 
 import { safeNext } from "@/components/shell/AuthForms";
 import { QueryProvider } from "@/lib/query";
-import { fakeApi, show } from "../../../tests/data";
+import { fakeApi, show, workspace } from "../../../tests/data";
 import { Connect } from "./Connect";
 import { Ask } from "./ConnectPage";
+import { Instructions } from "./Instructions";
 import { Suggestions } from "./Suggestions";
 
 const me = {
@@ -108,4 +109,27 @@ test("it says so once an agent has signed in", async () => {
   expect(await screen.findByText("Codex is connected")).toBeVisible();
   // On the web only they can add us, so they get the address first.
   expect(screen.getByText(/\/mcp$/)).toBeVisible();
+});
+
+test("instructions are saved, and a suggestion waits until they are", async () => {
+  const text = "Then use careers@";
+  const calls = fakeApi({
+    "GET /workspaces/k1": workspace({ agent_instructions: "Careers pages" }),
+    "GET /workspaces/k1/suggestions": [
+      { id: 6, kind: "instruction", why: "", fields: { text } },
+    ],
+    "PATCH /workspaces/k1": {},
+  });
+  show(<Instructions workspaceKey="k1" />);
+  const box = await screen.findByLabelText("For Tests4Hire");
+  expect(box).toHaveValue("Careers pages");
+  const add = await screen.findByRole("button", { name: `Add: ${text}` });
+  expect(add).toBeEnabled();
+  await userEvent.type(box, " first");
+  expect(add).toBeDisabled();
+  await userEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(add).toBeEnabled());
+  expect(calls.find((c) => c.route.startsWith("PATCH"))?.body).toEqual({
+    agent_instructions: "Careers pages first",
+  });
 });

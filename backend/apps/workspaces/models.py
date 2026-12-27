@@ -45,6 +45,8 @@ class Workspace(models.Model):
     postal_address = models.CharField(max_length=300, blank=True)
     tone = models.CharField(max_length=300, blank=True)
     never_say = models.CharField(max_length=500, blank=True)
+    # What they want their own agent to do, in their words. Only the agent reads it.
+    agent_instructions = models.TextField(blank=True)
     # How their Reddit replies are written, by us and by their agent.
     reply_length = models.CharField(max_length=10, choices=ReplyLength, default=ReplyLength.SHORT)
     reply_instructions = models.TextField(blank=True)

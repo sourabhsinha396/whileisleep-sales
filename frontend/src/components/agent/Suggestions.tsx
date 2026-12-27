@@ -9,9 +9,11 @@ import { useChange, useSuggestions } from "@/lib/query";
 export function Suggestions({
   workspaceKey,
   kind,
+  disabled = false,
 }: {
   workspaceKey: string;
   kind: Suggestion["kind"];
+  disabled?: boolean;
 }) {
   const { data = [] } = useSuggestions(workspaceKey);
   const path = `/workspaces/${workspaceKey}/suggestions`;
@@ -23,7 +25,7 @@ export function Suggestions({
   );
   const rows = data.filter((suggestion) => suggestion.kind === kind);
   if (!rows.length) return null;
-  const busy = accept.isPending || dismiss.isPending;
+  const busy = disabled || accept.isPending || dismiss.isPending;
   return (
     <section
       aria-label="Suggested by your agent"

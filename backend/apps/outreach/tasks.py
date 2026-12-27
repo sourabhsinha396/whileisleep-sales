@@ -84,14 +84,30 @@ def unidecoded(text: str) -> str:
     return unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().lower()
 
 
+def missing_note(found: finder.Found, name: str, problem: str = "") -> str:
+    if found.email:
+        return f"We couldn't find {name}'s own address. This is the company's."
+    return problem or f"We couldn't find an address for {name}."
+
+
 def look_for(person: Person, key: str, on_us: bool, icypeas_key: str = "") -> finder.Found:
     """Their website first, because that's free. Then Icypeas, when we know who to look for."""
     searches = on_us and icypeas.available(icypeas_key)
     known = person.name if searches else ""
     found = finder.find(person.domain, "" if known and person.from_icypeas else key)
     name = known or (found.name if searches else "")
-    if found.email and finder.is_personal(found.email) and (not known or is_theirs(found.email, known)):
-        return found
+    if found.email and finder.is_personal(found.email):
+        if not person.name or is_theirs(found.email, person.name):
+            return found
+        # A colleague's, and the greeting would have the wrong name. Theirs may be there too, or else a shared inbox.
+        personal = [e for e in found.published if finder.is_personal(e)]
+        theirs = next((e for e in personal if is_theirs(e, person.name)), "")
+        found.email = theirs or next((e for e in found.published if e not in personal), "")
+        found.source_url = found.published.get(found.email, "")
+        found.status = Person.EmailStatus.PUBLISHED if found.email else ""
+        if theirs:
+            return found
+        found.note = missing_note(found, person.name)
     first, _, last = name.partition(" ")
     if not last:
         return found
@@ -104,13 +120,7 @@ def look_for(person: Person, key: str, on_us: bool, icypeas_key: str = "") -> fi
         status = Person.EmailStatus.CHECKED if sure else Person.EmailStatus.GUESS
         person.from_icypeas = True
         return replace(found, name=name, email=email, status=status, source_url="", note="")
-    if found.email and finder.is_personal(found.email):
-        # A colleague's, and the greeting would have the wrong name.
-        found.email = found.status = found.source_url = ""
-    if found.email:
-        found.note = f"We couldn't find {name}'s own address. This is the company's."
-    else:
-        found.note = problem or f"We couldn't find an address for {name}."
+    found.note = missing_note(found, name, problem)
     return found
 
 

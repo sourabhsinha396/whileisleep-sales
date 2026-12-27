@@ -1,21 +1,39 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { BotMessageSquare, Plug } from "lucide-react";
+import { BotMessageSquare, NotebookPen, Plug } from "lucide-react";
 import { toast } from "sonner";
 
 import { Connect } from "@/components/agent/Connect";
+import { Instructions } from "@/components/agent/Instructions";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { SideTabs } from "@/components/shell/SideTabs";
 import { useTab } from "@/components/shell/useTab";
 import { call } from "@/lib/api";
-import { useConnections } from "@/lib/query";
+import { useConnections, useSuggestions } from "@/lib/query";
 
-const TABS = ["connect", "connected"] as const;
+const TABS = ["connect", "connected", "instructions"] as const;
+const TITLE = {
+  connect: [
+    "Connect your agent",
+    "It chooses the companies and writes. We find the person there, and you press send.",
+  ],
+  connected: [
+    "Connected",
+    "What these agents can reach, until you disconnect them",
+  ],
+  instructions: [
+    "Instructions",
+    "Your agent reads this before it looks for customers or writes to them",
+  ],
+} as const;
 
 export function AgentPage({ workspaceKey }: { workspaceKey: string }) {
   const [tab, setTab] = useTab(TABS);
   const connections = useConnections();
+  const suggested = useSuggestions(workspaceKey).data?.filter(
+    (suggestion) => suggestion.kind === "instruction",
+  ).length;
   return (
     <SideTabs
       title="Agent"
@@ -29,21 +47,22 @@ export function AgentPage({ workspaceKey }: { workspaceKey: string }) {
           icon: BotMessageSquare,
           count: connections.data?.length,
         },
+        {
+          value: "instructions",
+          label: "Instructions",
+          icon: NotebookPen,
+          count: suggested || undefined,
+        },
       ]}
     >
-      <PageHeader
-        title={tab === "connect" ? "Connect your agent" : "Connected"}
-        description={
-          tab === "connect"
-            ? "It chooses the companies and writes. We find the person there, and you press send."
-            : "What these agents can reach, until you disconnect them"
-        }
-      />
+      <PageHeader title={TITLE[tab][0]} description={TITLE[tab][1]} />
       <div className="flex w-full max-w-3xl flex-col gap-4 p-4 md:p-6">
         {tab === "connect" ? (
           <section className="shadow-card rounded-2xl bg-card p-6">
             <Connect workspaceKey={workspaceKey} />
           </section>
+        ) : tab === "instructions" ? (
+          <Instructions workspaceKey={workspaceKey} />
         ) : (
           <Connected onConnect={() => setTab("connect")} />
         )}

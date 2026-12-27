@@ -53,6 +53,8 @@ class Found:
     note: str = ""
     readable: bool = True
     guesses: list[str] = field(default_factory=list)
+    # Every address at their domain and the page that shows it, for when the one above is somebody else's.
+    published: dict[str, str] = field(default_factory=dict)
 
 
 def meta(html: str) -> tuple[str, str]:
@@ -203,6 +205,7 @@ def find(domain: str, reoon_key: str = "", read: Callable = web.read) -> Found:
     if at_domain:
         found.email, found.source_url = at_domain[0], emails[at_domain[0]]
         found.status = Person.EmailStatus.PUBLISHED
+        found.published = {e: emails[e] for e in at_domain}
         if is_personal(found.email):
             return found
 

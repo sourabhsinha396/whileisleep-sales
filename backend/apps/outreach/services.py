@@ -13,10 +13,10 @@ from apps.accounts import keys, usage
 from apps.workspaces.models import Workspace
 from config.web import domain_of
 
-from . import linkedin
+from . import finder, linkedin
 from .models import Outcome, Person, QueueItem
 from .rules import block, may_contact, sees_address
-from .tasks import find_address
+from .tasks import find_address, is_theirs, unidecoded
 
 S, A = QueueItem.Status, Outcome.Action
 
@@ -104,6 +104,64 @@ def add_person(
                 transaction.on_commit(lambda: find_address.delay(item.id))
     except IntegrityError:
         raise HttpError(400, "You already have this one in your list.") from None
+    return item
+
+
+ABOUT_THEM = ("role", "linkedin", "headline", "bio")
+
+
+def is_someone_else(before: str, now: str) -> bool:
+    """Not when a surname was added or a typo in one of the names was fixed."""
+    return not set(unidecoded(before).split()) & set(unidecoded(now).split())
+
+
+@transaction.atomic
+def correct_person(item: QueueItem, changes: dict, draft: dict, ours: dict | None = None) -> QueueItem:
+    """What an agent found out later about someone nobody has written to. `changes` has only what is new, and `ours` is
+    what we know of them when we showed them to the agent."""
+    item = QueueItem.objects.select_for_update(of=("self",)).select_related("person", "workspace").get(pk=item.pk)
+    person, E = item.person, Person.EmailStatus
+    if item.status == S.FINDING:
+        raise HttpError(400, "We're still looking for their address. Try again in a minute.")
+    if item.status not in (S.LEAD, S.NO_EMAIL, S.WAITING) or linkedin.was_reached(item):
+        raise HttpError(400, "They were written to or skipped already, so this one stays as it is.")
+    if person.workspace_id is None:
+        raise HttpError(400, "This one is a sample, so it can't be changed.")
+    changes = {name: value for name, value in changes.items() if value and value != getattr(person, name)}
+    renamed = "name" in changes
+    if (renamed or draft) and item.body and (item.subject, item.body) != (item.written_subject, item.written_body):
+        raise HttpError(400, "The person changed this draft themselves, so it stays as it is.")
+    if renamed and item.body and not draft:
+        raise HttpError(400, "The draft was written to somebody else. Send a new subject and body with the name.")
+    other = renamed and is_someone_else(person.name, changes["name"])
+    if person.email_status == E.GIVEN and (other or "email" in changes):
+        raise HttpError(400, "The person gave this address themselves, so it stays as it is.")
+    if "email" in changes:
+        if person.email_status == E.CHECKED and not other and finder.is_personal(person.email):
+            raise HttpError(400, "We checked that their address exists, so it stays as it is.")
+        if not may_contact(item.workspace, changes["email"], person.domain):
+            raise HttpError(400, "They asked not to be contacted, or they're on the do-not-contact list.")
+        # Nobody has checked it yet, whatever the agent says.
+        changes["email_status"] = E.GUESS
+    if other:
+        # What we knew was about somebody else, and so were the notes for LinkedIn.
+        changes = dict.fromkeys(ABOUT_THEM, "") | (ours or {}) | changes | {"from_icypeas": ours is not None}
+        item.linkedin_note = item.linkedin_message = ""
+        item.written_linkedin = []
+        if "email" not in changes and finder.is_personal(person.email) and not is_theirs(person.email, changes["name"]):
+            changes |= {"email": "", "email_status": "", "source_url": ""}
+    for name, value in changes.items():
+        setattr(person, name, value)
+    for name, value in draft.items():
+        setattr(item, name, value)
+    if "email" in changes:
+        item.status, item.note = S.WAITING if person.email else S.NO_EMAIL, ""
+    try:
+        with transaction.atomic():
+            person.save()
+    except IntegrityError:
+        raise HttpError(400, "They already have this person in their list.") from None
+    item.save()
     return item
 
 

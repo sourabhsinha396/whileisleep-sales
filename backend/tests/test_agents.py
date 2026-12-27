@@ -186,7 +186,7 @@ def test_tools_are_described(connected):
     assert [t["name"] for t in tools] == [
         "list_products", "get_credits", "get_product", "list_people", "find_people", "find_people_at",
         "check_before_writing", "find_emails",
-        "save_people", "save_drafts", "save_follow_ups", "save_linkedin_notes",
+        "save_people", "save_drafts", "update_people", "save_follow_ups", "save_linkedin_notes",
         "record_outcome", "save_answers", "block_contacts",
         "list_schedule", "schedule_emails", "unschedule_emails", "report_bounces",
         "list_outliers", "search_youtube", "watch_channels", "save_video_ideas",
@@ -309,6 +309,106 @@ def test_suggestions_wait_for_a_yes(connected, api, stranger, workspace):
     api("DELETE", f"{path}/{second['id']}")
     assert workspace.facts.get().origin == "agent" and not workspace.audiences.exists()
     assert api("GET", path)[1] == []
+
+
+def test_an_agent_follows_the_persons_instructions(connected, api, workspace):
+    path, key = f"/workspaces/{workspace.key}", workspace.key
+
+    def read():
+        return connected.call("get_product", workspace=key)["instructions"]
+
+    assert read() == ""
+    assert api("PATCH", path, {"agent_instructions": " Careers pages first "})[0] == 200
+    connected.call("suggest_change", workspace=key, instruction={"text": "Then careers@"}, why="You said so")
+    # Not before they accept it.
+    assert read() == "Careers pages first"
+    (one,) = api("GET", f"{path}/suggestions")[1]
+    assert api("POST", f"{path}/suggestions/{one['id']}/accept")[0] == 200
+    assert read() == "Careers pages first\nThen careers@"
+    assert not workspace.facts.exists()
+
+    assert api("PATCH", path, {"agent_instructions": "x" * 2001})[0] == 422
+    api("PATCH", path, {"agent_instructions": "x" * 1999})
+    connected.call("suggest_change", workspace=key, instruction={"text": "One more"})
+    (one,) = api("GET", f"{path}/suggestions")[1]
+    status, body = api("POST", f"{path}/suggestions/{one['id']}/accept")
+    assert status == 400 and "full" in body["detail"]
+    assert len(read()) == 1999 and workspace.suggestions.exists()
+
+
+@pytest.fixture
+def fix(connected, workspace):
+    """Corrects the one person in the queue. Returns the answer for them."""
+
+    def fix(**changes):
+        row = {"id": workspace.items.get().id, **changes}
+        answer = connected.call("update_people", workspace=workspace.key, people=[row])
+        assert isinstance(answer, dict), answer
+        return answer["results"][0]
+
+    return fix
+
+
+@pytest.fixture
+def marta(workspace, draft):
+    person = Person.objects.create(
+        workspace=workspace, name="Marta Lindqvist", role="CTO", company="Order", domain="orderly.com",
+        email="support@orderly.com", email_status="published", linkedin="https://www.linkedin.com/in/marta",
+    )  # fmt: skip
+    texts = {**draft, "written_subject": draft["subject"], "written_body": draft["body"], "linkedin_note": "Hi Marta"}
+    return QueueItem.objects.create(workspace=workspace, person=person, **texts)
+
+
+SEEN = {"email": "Marta@orderly.com", "source_url": "https://orderly.com/jobs"}
+
+
+def test_an_agent_replaces_a_shared_address(fix, marta, workspace):
+    assert "source_url" in fix(email="marta@orderly.com")["why"]
+    assert "what to change" in fix()["why"]
+    assert fix(**SEEN)["status"] == "waiting"
+    marta.refresh_from_db()
+    person = marta.person
+    assert (person.email, person.email_status, person.source_url) == ("marta@orderly.com", "guess", SEEN["source_url"])
+    # Still the same person, so the rest stays.
+    assert person.linkedin and marta.body and marta.linkedin_note == "Hi Marta"
+    DoNotContact.objects.create(workspace=workspace, value="ceo@orderly.com")
+    assert "not to be contacted" in fix(**SEEN | {"email": "ceo@orderly.com"})["why"]
+
+
+def test_someone_else_needs_a_new_draft(fix, marta, draft):
+    Person.objects.update(email="marta@orderly.com")
+    assert "somebody else" in fix(name="Alan Ek")["why"]
+    saved = fix(name="Alan Ek", **draft | {"body": "Hi Alan, how do you screen?"})
+    # Marta's address and page aren't Alan's.
+    assert (saved["status"], saved["email"]) == ("no_email", "")
+    marta.refresh_from_db()
+    assert (marta.person.name, marta.person.linkedin, marta.person.role) == ("Alan Ek", "", "")
+    assert marta.linkedin_note == "" and marta.body.startswith("Hi Alan")
+
+
+def test_what_an_agent_may_not_correct(fix, marta, workspace):
+    def refused(**changes):
+        answer = fix(**changes)
+        assert answer["status"] == "not_saved"
+        return answer["why"]
+
+    Person.objects.update(email_status="given")
+    assert "gave this address" in refused(**SEEN)
+    Person.objects.update(email_status="checked", email="k@orderly.com")
+    assert "checked" in refused(**SEEN)
+    Person.objects.update(email_status="published")
+    Person.objects.create(workspace=workspace, company="Order", domain="orderly.com", email="marta@orderly.com")
+    assert "already have" in refused(**SEEN)
+    QueueItem.objects.update(body="My own words")
+    assert "changed this draft" in refused(name="Alan Ek", subject="Hi", body="Hi Alan")
+    for status in ("sent", "replied", "skipped", "finding"):
+        QueueItem.objects.update(status=status)
+        refused(role="CEO")
+    QueueItem.objects.update(status="waiting", linkedin_at=timezone.now())
+    assert "written to" in refused(role="CEO")
+    QueueItem.objects.update(linkedin_at=None)
+    marta.person.refresh_from_db()
+    assert (marta.person.role, marta.person.email) == ("CTO", "k@orderly.com")
 
 
 def test_an_agent_sees_only_what_it_was_given(connected, user, workspace):

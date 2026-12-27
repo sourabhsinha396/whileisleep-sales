@@ -64,6 +64,7 @@ export const workspace = (changes: Partial<Workspace> = {}): Workspace => ({
   never_say: "",
   reply_length: "short",
   reply_instructions: "",
+  agent_instructions: "",
   hidden_pages: [],
   audiences: [],
   facts: [],

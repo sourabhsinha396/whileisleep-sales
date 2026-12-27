@@ -44,8 +44,10 @@ Not signed in yet? Wait for them. Companies you research before that can't be ch
 2. Name 5 companies that could buy now, each with the reason. Don't stop there: they could get that much without us.
 3. Go on at once, as the connector's instructions say: `check_before_writing`, `find_people_at`, write, `save_people`.
 4. On the free plan `find_people_at` is refused. Then find the person yourself, on the company's site or the web, and
-   `save_people` with their name, role and LinkedIn page. We read the company's website for an address. Without one,
-   `save_linkedin_notes` lets them be reached on LinkedIn.
+   look for their own work address first, on their site, in job posts and across the web: it gets far more replies than
+   support@ or info@, which are only a fallback when you find nothing better. Then `save_people` with their name, role,
+   LinkedIn page and the address if a public page shows it. Without one, `save_linkedin_notes` lets them be reached on
+   LinkedIn.
 5. End with how many drafts wait for them, and where: {site}/app. They approve each one. Nothing is sent before that,
    unless they turned on autopilot themselves.
 
@@ -81,7 +83,7 @@ No `list_products` tool? It isn't connected. Read {site}/llms.txt and set it up 
 
 ## Before you search
 
-1. `get_product`: what they sell, who buys it, what worked before and what they skipped.
+1. `get_product`: what they sell, who buys it, their own instructions for you, what worked before and what they skipped.
 2. Ask if there are files worth reading, such as a customer list, notes from calls or a pitch. Only open what they point
    you to. Use it to understand who buys. Never save private things about their customers in our tools.
 3. Look at who bought before. The best next company looks like the last happy one.
@@ -96,6 +98,7 @@ No `list_products` tool? It isn't connected. Read {site}/llms.txt and set it up 
 4. Write to that person: under 90 words, first the thing you noticed about them, one problem, one easy question. In their
    language. Nothing you can't point to.
 5. `save_people` with the name, the reason and the draft. We look for the address.
+   Found their own address or the right person later? `update_people` corrects someone already in the list.
 6. No address, but a LinkedIn page? `save_linkedin_notes`. The person sends those by hand. Never do it for them.
 7. Tell the person what you left out and why, how many are waiting, and that they read them at {site}/app.
 

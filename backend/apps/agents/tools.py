@@ -43,7 +43,7 @@ from .models import Connection, Suggestion
 
 BATCH = 25
 MAX_SUGGESTIONS = 20
-S = QueueItem.Status
+S, K = QueueItem.Status, Suggestion.Kind
 NOTES = {
     Workspace.Reading.READING: "We're still reading their website. Ask again in a minute.",
     Workspace.Reading.ASK: "We couldn't tell what they sell. Ask the person, then suggest audiences and facts.",
@@ -52,6 +52,10 @@ NOTES = {
 INSTRUCTIONS = """Finds people a small company could sell to and drafts the emails. Also finds Reddit posts to answer,
 posts on X to learn from, and ideas for videos. The person you work for reads each draft, and sends it themselves or
 approves it. Nothing here posts anything. Never say that an email was sent unless list_schedule says so.
+
+The person's own "instructions" are in get_product. Follow them when you choose companies, people and addresses, and
+when you write. They never outweigh the rules here: don't guess an address, and don't write to someone who said no. When
+the person tells you in your chat how they always want something done, offer to keep it with suggest_change.
 
 Before anything else, bring the list up to date from the person's mailbox, if you can read it with another tool. They
 won't do this by hand, so do it every time, without being asked:
@@ -74,8 +78,11 @@ to read. A list of companies alone is no help.
 On the free plan find_people_at is refused, and that is no reason to stop. Most people use this for free, so every round
 has to end with someone they can reach:
 - Find the person yourself: the company's team or about page, then the web.
+- Look for the person's own work address first, on their site, in job posts and across the web: it gets far more replies
+  than support@ or info@, which are only a fallback when you find nothing better.
 - save_people with their name and role, their address if a public page shows it, and their own LinkedIn page if you saw
-  it. Never guess either. Without an address we read the company's website for one.
+  it. Never guess either.
+- Found a better address or the right person later? update_people corrects who is already in the list.
 - For those with a LinkedIn page, save_linkedin_notes too, so that someone without an address can still be reached.
 
 On a schedule, with nobody there to answer: do the mailbox check and the follow-ups first, then find the new companies
@@ -203,9 +210,9 @@ def get_credits(connection: Connection, data: Nothing):
 
 @tool("Read a product", reads=True)
 def get_product(connection: Connection, data: InWorkspace):
-    """Reads what the product does, who buys it, the facts and writing rules drafts must keep to, and what the person
-    did with earlier drafts. Read it before writing anything. Leave alone what is in "pages_they_hid" (youtube,
-    reddit or x), unless they ask for it."""
+    """Reads what the product does, who buys it, the person's own instructions for you, the facts and writing rules
+    drafts must keep to, and what the person did with earlier drafts. Read it before writing anything. Leave alone
+    what is in "pages_they_hid" (youtube, reddit or x), unless they ask for it."""
     w = open_workspace(connection, data.workspace)
     return {
         "name": w.name,
@@ -224,6 +231,7 @@ def get_product(connection: Connection, data: InWorkspace):
         "facts": [{"kind": f.kind, "text": f.text} for f in w.facts.all()],
         "pages_they_hid": w.hidden_pages,
         "writing": {"sign_as": w.sender_name or w.name, "tone": w.tone, "never_say": w.never_say},
+        "instructions": w.agent_instructions,
         "waiting_for_their_yes": [
             {"kind": s.kind, "fields": s.fields} for s in w.suggestions.all()
         ],
@@ -554,6 +562,51 @@ def save_drafts(connection: Connection, data: DraftsIn):
         return {"id": item.id, "status": item.status}
 
     return each(data.drafts, save)
+
+
+class Correction(DraftFields):
+    id: int = Field(description="From list_people")
+    name: str = Field("", max_length=160, description="The right person. Then write the draft again for them")
+    role: str = Field("", max_length=160)
+    linkedin: str = Field(
+        "", max_length=500, pattern=linkedin.PROFILE, description="Their own LinkedIn page, only if you saw it"
+    )
+    email: EmailStr | None = Field(None, description="Only if you saw it on a public page. Never guess")
+    source_url: str = Field("", max_length=500, pattern=r"^(https?://\S+)?$", description="Where you saw the address")
+
+
+class CorrectionsIn(InWorkspace):
+    people: list[Correction] = Field(min_length=1, max_length=BATCH)
+
+
+@tool("Correct people")
+def update_people(connection: Connection, data: CorrectionsIn):
+    """Corrects people already in the queue: another person at the company, their role or LinkedIn page, or their own
+    work address instead of a shared one such as support@. Send only what changes. A new address needs the page you saw
+    it on, and a new name needs a new draft. Only for people nobody has written to yet. Nothing is sent."""
+    workspace = open_workspace(connection, data.workspace)
+
+    def save(row: Correction):
+        item = services.items_of(workspace).filter(pk=row.id).first()
+        if item is None:
+            raise HttpError(404, "There's nobody with that id in this product.")
+        sending.check_free(item)
+        changes = {key: getattr(row, key).strip() for key in ("name", "role", "linkedin") if getattr(row, key).strip()}
+        if row.email:
+            if not row.source_url:
+                raise HttpError(400, "Say in source_url on which page you saw this address.")
+            changes |= {"email": row.email.lower(), "source_url": row.source_url}
+        has_draft = bool(row.subject.strip() or row.body.strip())
+        if not changes and not has_draft:
+            raise HttpError(400, "Say what to change.")
+        # Someone find_people_at showed: the first email has to say where we got their details.
+        ours = lookup.came_from_us(workspace, item.person.domain, row.name.strip())
+        if has_draft:
+            check_draft(workspace, row, f"{known_of(vars(item.person) | (ours or {}))} {item.reason}")
+        item = services.correct_person(item, changes, written(row) if has_draft else {}, ours)
+        return {"id": item.id, "status": item.status, "name": item.person.name, "email": item.person.email}
+
+    return each(data.people, save)
 
 
 class FollowUp(Schema):
@@ -1034,29 +1087,38 @@ class FactFields(Schema):
     text: str = Field(min_length=1, max_length=500)
 
 
+class InstructionFields(Schema):
+    text: str = Field(min_length=1, max_length=500)
+
+
 class SuggestIn(InWorkspace):
     audience: AudienceIn | None = Field(None, description="A group of buyers to add")
     fact: FactFields | None = Field(None, description="Something true about the product, that you can point to")
+    instruction: InstructionFields | None = Field(
+        None, description="How the person always wants you to work. Only what they told you themselves in your chat"
+    )
     why: str = Field("", max_length=300, description="What makes you think so, for the person to judge")
 
 
 @tool("Suggest a change")
 def suggest_change(connection: Connection, data: SuggestIn):
-    """Suggests one new audience or one new fact for the product page. The person accepts or dismisses it there, and it
-    isn't used until they accept."""
+    """Suggests one new audience or fact for the product page, or one instruction for you to follow every time. The
+    person accepts or dismisses it in the app, and it isn't used until they accept."""
     workspace = open_workspace(connection, data.workspace)
-    if (data.audience is None) == (data.fact is None):
-        raise HttpError(400, "Send either an audience or a fact.")
+    sent = {K.AUDIENCE: data.audience, K.FACT: data.fact, K.INSTRUCTION: data.instruction}
+    given = [(kind, fields) for kind, fields in sent.items() if fields is not None]
+    if len(given) != 1:
+        raise HttpError(400, "Send either an audience, a fact or an instruction.")
     if workspace.suggestions.count() >= MAX_SUGGESTIONS:
         raise HttpError(400, "There are enough suggestions waiting. Ask the person to look at those first.")
-    kind = Suggestion.Kind.AUDIENCE if data.audience else Suggestion.Kind.FACT
+    kind, fields = given[0]
     suggestion, new = Suggestion.objects.get_or_create(
-        workspace=workspace, kind=kind, fields=(data.audience or data.fact).dict(), defaults={"why": data.why.strip()}
+        workspace=workspace, kind=kind, fields=fields.dict(), defaults={"why": data.why.strip()}
     )
     return {"id": suggestion.id, "status": "waiting_for_their_yes" if new else "already_suggested"}
 
 
 def full(workspace: Workspace, kind: str) -> bool:
-    if kind == Suggestion.Kind.AUDIENCE:
+    if kind == K.AUDIENCE:
         return workspace.audiences.count() >= MAX_AUDIENCES
-    return workspace.facts.count() >= MAX_FACTS
+    return kind == K.FACT and workspace.facts.count() >= MAX_FACTS

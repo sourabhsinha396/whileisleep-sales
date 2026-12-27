@@ -6,7 +6,7 @@ import pytest
 
 from apps.accounts import usage
 from apps.accounts.models import User
-from apps.outreach import finder, icypeas, leads, tasks
+from apps.outreach import finder, icypeas, leads, services, tasks
 from apps.outreach.models import Person, QueueItem
 
 
@@ -402,3 +402,21 @@ def test_linkedin_stays_when_their_website_has_the_address(workspace):
     )
     saved.refresh_from_db()
     assert (saved.linkedin, saved.source_url) == ("https://www.linkedin.com/in/bea", "https://smile1.test/us")
+
+
+@pytest.mark.parametrize(
+    "published, email, status, note",
+    [
+        (["alan@order.test"], "", "no_email", "couldn't find an address for Marta Lindqvist"),
+        (["alan@order.test", "hello@order.test"], "hello@order.test", "waiting", "This is the company's"),
+        (["alan@order.test", "marta@order.test"], "marta@order.test", "waiting", ""),
+    ],
+)
+def test_on_the_free_plan_a_colleagues_address_isnt_theirs(workspace, fake_web, published, email, status, note):
+    fake_web.add("https://order.test/", "".join(f'<a href="mailto:{e}">x</a>' for e in published))
+    fake_web.mail()
+    item = services.add_person(workspace, "order.test", "", {"name": "Marta Lindqvist"})
+    tasks.find_address(item.id)
+    item = QueueItem.objects.select_related("person").get(pk=item.id)
+    assert (item.person.email, item.status) == (email, status)
+    assert note in item.note

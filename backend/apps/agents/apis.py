@@ -3,8 +3,8 @@ from django.shortcuts import get_object_or_404
 from ninja import Router, Schema
 from ninja.errors import HttpError
 
-from apps.workspaces.apis import get_workspace, keywords_of
-from apps.workspaces.models import Audience, Fact
+from apps.workspaces.apis import MAX_INSTRUCTIONS, get_workspace, keywords_of
+from apps.workspaces.models import Audience, Fact, Workspace
 
 from . import oauth
 from .models import Suggestion
@@ -111,6 +111,16 @@ def suggestions(request, key: str):
     return get_workspace(request, key).suggestions.all()
 
 
+def add_instruction(workspace: Workspace, text: str) -> None:
+    """On a line of its own, under what they wrote themselves."""
+    now = Workspace.objects.select_for_update().get(pk=workspace.pk)
+    together = f"{now.agent_instructions}\n{text}".strip()
+    if len(together) > MAX_INSTRUCTIONS:
+        raise HttpError(400, "Your instructions are full. Make them shorter first.")
+    now.agent_instructions = together
+    now.save(update_fields=["agent_instructions"])
+
+
 @api.post("/workspaces/{key}/suggestions/{suggestion_id}/accept")
 def accept(request, key: str, suggestion_id: int):
     workspace = get_workspace(request, key)
@@ -122,6 +132,8 @@ def accept(request, key: str, suggestion_id: int):
             audience = Audience(workspace=workspace, **suggestion.fields)
             audience.keywords = keywords_of(audience)
             audience.save()
+        elif suggestion.kind == Suggestion.Kind.INSTRUCTION:
+            add_instruction(workspace, suggestion.fields["text"])
         else:
             Fact.objects.create(workspace=workspace, origin=Fact.Origin.AGENT, **suggestion.fields)
         suggestion.delete()

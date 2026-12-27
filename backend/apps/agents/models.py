@@ -57,11 +57,13 @@ class Token(models.Model):
 
 
 class Suggestion(models.Model):
-    """A change to the product page that an agent would make. Nothing changes until the person accepts it."""
+    """A change to the product page or the instructions that an agent would make. Nothing changes until the
+    person accepts it."""
 
     class Kind(models.TextChoices):
         AUDIENCE = "audience", "Audience"
         FACT = "fact", "Fact"
+        INSTRUCTION = "instruction", "Instruction"
 
     workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="suggestions")
     kind = models.CharField(max_length=20, choices=Kind)

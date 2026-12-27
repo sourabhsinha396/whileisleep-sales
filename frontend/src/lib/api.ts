@@ -102,6 +102,8 @@ export interface WorkspaceFields {
   /** How their Reddit replies are written, by us and by their agent. */
   reply_length: ReplyLength;
   reply_instructions: string;
+  /** What they want their own agent to do. */
+  agent_instructions: string;
   /** Pages they took out of the menu. */
   hidden_pages: HiddenPage[];
 }
@@ -378,6 +380,7 @@ export interface Connection {
 export type Suggestion = { id: number; why: string } & (
   | { kind: "audience"; fields: AudienceFields }
   | { kind: "fact"; fields: { kind: FactKind; text: string } }
+  | { kind: "instruction"; fields: { text: string } }
 );
 
 export class ApiError extends Error {
